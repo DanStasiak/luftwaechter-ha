@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.1
+- Fix: Luftwächter no longer uses the deprecated Home Assistant constant `CONCENTRATION_PARTS_PER_MILLION` (it is removed in Home Assistant 2027.8). The CO2 unit is now the plain string `ppm`, which works on old and new Home Assistant versions. Nothing changes for you: entities, history and dashboards stay the same.
+- DE: Fix: Luftwächter verwendet die veraltete Home-Assistant-Konstante `CONCENTRATION_PARTS_PER_MILLION` nicht mehr (sie entfällt in Home Assistant 2027.8). Die CO2-Einheit ist jetzt der einfache Text `ppm`, der in alten und neuen Home-Assistant-Versionen funktioniert. Für dich ändert sich nichts: Entitäten, Verlauf und Dashboards bleiben gleich.
+- Tests: a new test fails if any Luftwächter file imports a deprecated `CONCENTRATION_*` constant.
+- DE: Tests: ein neuer Test schlägt fehl, wenn eine Luftwächter-Datei eine veraltete `CONCENTRATION_*`-Konstante importiert.
+
 ## 0.25.0
 - New: the **air score.** The house summary and every room view now say "Today: good air 87 % of the time · 7 days: 91 %". It counts how long each room spends in good, fair and poor air, keeps its count across restarts and does not count gaps when Home Assistant was off. The new sensor `sensor.luftwachter_air_score_today` (attributes `week` and `rooms`) is ready for dashboards and automations. Nothing is shown until 10 minutes are counted, so there is never an invented number.
 - DE: Neu: der **Luftwert.** Die Haus-Zusammenfassung und jede Raumansicht sagen jetzt „Heute: 87 % der Zeit gute Luft · 7 Tage: 91 %“. Er zählt, wie lange jeder Raum in guter, mittlerer und schlechter Luft ist, behält die Zählung über Neustarts und zählt keine Lücken, in denen Home Assistant aus war. Der neue Sensor `sensor.luftwachter_air_score_today` (Attribute `week` und `rooms`) ist für Dashboards und Automationen bereit. Bis 10 Minuten gezählt sind, wird nichts angezeigt, es gibt also nie eine erfundene Zahl.

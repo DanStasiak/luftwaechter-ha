@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONCENTRATION_PARTS_PER_MILLION, PERCENTAGE, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -11,6 +11,10 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import LuftwaechterCoordinator
+
+# Plain unit string: the ppm constant in homeassistant.const is deprecated (removed in HA 2027.8)
+# and the UnitOfRatio replacement only exists in new releases; "ppm" works on every version.
+CO2_UNIT = "ppm"
 
 LEVEL_OPTIONS = ["good", "fair", "poor", "unknown"]
 
@@ -146,7 +150,7 @@ class AverageCo2Sensor(CoordinatorEntity[LuftwaechterCoordinator], SensorEntity)
     _attr_has_entity_name = False
     _attr_name = "Luftwächter Average CO2"
     _attr_device_class = SensorDeviceClass.CO2
-    _attr_native_unit_of_measurement = CONCENTRATION_PARTS_PER_MILLION
+    _attr_native_unit_of_measurement = CO2_UNIT
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 0
 

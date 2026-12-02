@@ -96,3 +96,9 @@ def test_mascot_images_exist_in_both_variants(level):
         f = CC / "frontend" / "mascot" / name
         assert f.is_file() and f.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", f"{name} is missing or not a PNG"
         assert f.stat().st_size < 40_000, f"{name} is unexpectedly large"
+
+
+def test_no_deprecated_concentration_constants():
+    """homeassistant.const CONCENTRATION_* constants are deprecated (removed in HA 2027.8); use plain unit strings."""
+    for f in CC.glob("*.py"):
+        assert "CONCENTRATION_" not in f.read_text(encoding="utf-8"), f.name
