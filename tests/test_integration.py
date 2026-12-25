@@ -321,3 +321,30 @@ async def test_air_score_ignores_long_gaps(hass, enable_custom_integrations):
     await coord.async_refresh()
     secs = sum(sum(d.values()) for days in coord._score.values() for d in days.values())
     assert secs <= 200  # at most three scan intervals are counted
+
+
+async def test_ask_ai_explains_a_room_and_keeps_the_answer(hass, enable_custom_integrations):
+    import pytest
+    from homeassistant.core import SupportsResponse
+    from homeassistant.exceptions import HomeAssistantError
+
+    await _setup(hass, "1300")
+
+    async def ask(room="Office"):
+        return await hass.services.async_call(DOMAIN, "ask_ai", {"room": room}, blocking=True, return_response=True)
+
+    with pytest.raises(HomeAssistantError):
+        await ask()
+    asked = []
+
+    async def fake(call):
+        asked.append(call.data["instructions"])
+        return {"data": {"text": "CO2 is high because the window is closed.", "tip": "Open it for five minutes."}}
+
+    hass.services.async_register("ai_task", "generate_data", fake, supports_response=SupportsResponse.ONLY)
+    assert (await ask())["tip"] == "Open it for five minutes."
+    assert "CO2: 1300" in asked[0] and "Room: Office" in asked[0]
+    await ask("office")
+    assert len(asked) == 1
+    with pytest.raises(HomeAssistantError):
+        await ask("Attic")

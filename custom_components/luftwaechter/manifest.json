@@ -3,11 +3,12 @@
   "name": "Luftwächter",
   "codeowners": ["@DanStasiak"],
   "config_flow": true,
+  "after_dependencies": ["ai_task"],
   "dependencies": ["http", "frontend", "panel_custom"],
   "documentation": "https://github.com/DanStasiak/luftwaechter-ha",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/DanStasiak/luftwaechter-ha/issues",
   "requirements": [],
-  "version": "0.25.1"
+  "version": "0.26.0"
 }

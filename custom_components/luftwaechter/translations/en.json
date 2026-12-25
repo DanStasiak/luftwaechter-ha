@@ -129,6 +129,16 @@
           "description": "Text of the test. Default: a sample sentence."
         }
       }
+    },
+    "ask_ai": {
+      "name": "Ask the AI",
+      "description": "The AI Task of your Home Assistant explains the readings of a room. The answer is returned and kept for ten minutes.",
+      "fields": {
+        "room": {
+          "name": "Room",
+          "description": "The room name exactly as shown in the panel."
+        }
+      }
     }
   },
   "issues": {

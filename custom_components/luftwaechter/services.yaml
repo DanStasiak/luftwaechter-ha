@@ -44,3 +44,10 @@ test_reminder:
       required: false
       selector:
         text:
+
+ask_ai:
+  fields:
+    room:
+      required: true
+      selector:
+        text:

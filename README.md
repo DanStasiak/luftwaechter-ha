@@ -16,7 +16,7 @@
 🇩🇪 [Deutsche Version](README.de.md)
 
 Room air quality, ventilation advice and window hints for Home Assistant, with a sidebar panel for the whole household.
-Companion to the [Luftwächter Windows widget](https://github.com/DanStasiak/airguard-widget). German and English, no cloud, no extra requests.
+Companion to the [Luftwächter Windows widget](https://github.com/DanStasiak/airguard-widget). German and English. No cloud and no extra requests, unless you ask your own AI about a room.
 
 [![Open your Home Assistant instance and add this repository to the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DanStasiak&repository=luftwaechter-ha&category=integration)
 
@@ -32,6 +32,10 @@ Companion to the [Luftwächter Windows widget](https://github.com/DanStasiak/air
 Questions? See [SUPPORT.md](SUPPORT.md).
 
 ## Features
+- **Ask your AI (optional):** with an [AI Task](https://www.home-assistant.io/integrations/ai_task/) in Home Assistant, a button in the room view explains how the readings fit together and names one next step. The room name, its readings and the outside weather go to the AI you chose, only when you tap. It never switches anything and can be wrong.
+- **Update bar:** administrators see a new version in the panel and install it there.
+- **Own window:** More → *Open in its own window* gives you Luftwächter on the desktop without the Home Assistant sidebar.
+- **Tap a reading** to open its history in Home Assistant.
 - **Browser alerts (opt-in):** More → *Browser alerts* shows a notification when a room turns poor while the tab is in the background.
 - **Your own language and a reset:** More → *Language* overrides the profile language for this browser; *Reset view settings* clears pins, sort, size and the rest.
 - **Screen-reader friendly:** level changes are announced politely, tiles have tooltips with the full advice, everything works by keyboard.

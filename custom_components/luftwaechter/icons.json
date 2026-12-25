@@ -15,6 +15,9 @@
     },
     "test_reminder": {
       "service": "mdi:bell-check"
+    },
+    "ask_ai": {
+      "service": "mdi:robot-happy"
     }
   }
 }

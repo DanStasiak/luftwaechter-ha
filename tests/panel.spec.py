@@ -247,6 +247,21 @@ with sync_playwright() as p:
     pg.evaluate("() => el._key({ key: 't', composedPath: () => [document.body], preventDefault() {} })")
     assert pg.evaluate("el._range") != r0
     pg.evaluate("() => { el._range = '24h'; el._select(null); }")
+    # 0.26: AI button, update bar, history on tap, own window
+    pg.evaluate("""() => { const h = {...el._hass, language: "en", user: {is_admin: true}, services: {ai_task: {generate_data: {}}}};
+      h.states = {...h.states, "update.luftwachter_update": {entity_id: "update.luftwachter_update", state: "on", attributes: {title: "Luftwächter", installed_version: "v0.26.0", latest_version: "v9.0.0", release_url: "https://github.com/x"}}};
+      h.callService = async (d, s, x) => { window.calls.push([d, s]); return s === "ask_ai" ? {response: {text: "High because closed.", tip: "Open it."}} : {}; };
+      el.panel = {config: {version: "0.26.0"}}; window.info = []; el.addEventListener("hass-more-info", (e) => window.info.push(e.detail.entityId)); el._sel = null; el.hass = h; }""")
+    assert "Luftwächter 9.0.0 is ready." in txt()
+    clk("#upnow"); pg.wait_for_timeout(50); assert ["update", "install"] in pg.evaluate("window.calls")
+    pg.evaluate("el._select('o')"); clk("#askai"); pg.wait_for_function("el.shadowRoot.textContent.includes('Open it.')")
+    clk("[data-more]"); assert pg.evaluate("window.info") == ["sensor.co2_o"]
+    pg.screenshot(path=str(out / "ai.png"))
+    pg.evaluate("""() => { const h = {...el._hass}; h.states = {...h.states}; const u = h.states["update.luftwachter_update"]; h.states["update.luftwachter_update"] = {...u, state: "off", attributes: {...u.attributes, installed_version: "v9.0.0"}}; el.hass = h; }""")
+    clk("#uprestart"); assert "Tap again" in txt() and ["homeassistant", "restart"] not in pg.evaluate("window.calls")
+    clk("#uprestart"); assert ["homeassistant", "restart"] in pg.evaluate("window.calls")
+    pg.evaluate("""() => { const h = {...el._hass}; h.states = {...h.states}; delete h.states["update.luftwachter_update"]; el.hass = h; el._select(null); }""")
+    assert "is ready" not in txt() and pg.evaluate("!!el.shadowRoot.querySelector('#win')")
     pg.set_viewport_size({"width": 420, "height": 900}); pg.evaluate("el.shadowRoot.querySelector('.tile').click()")
     pg.wait_for_function("el.shadowRoot.querySelector('.chartwrap svg path') !== null")
     pg.screenshot(path=str(out / "room_phone.png"), full_page=True)

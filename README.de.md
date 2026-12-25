@@ -7,10 +7,14 @@
 [![Release](https://img.shields.io/github/v/release/DanStasiak/luftwaechter-ha)](https://github.com/DanStasiak/luftwaechter-ha/releases)
 [![Lizenz: MIT](https://img.shields.io/github/license/DanStasiak/luftwaechter-ha)](LICENSE) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dstasiak)
 
-Luftqualität pro Raum, Lüftungshinweise und Fensterempfehlungen für Home Assistant, mit einem Seitenleisten-Panel für den ganzen Haushalt. Ergänzung zum [Luftwächter-Widget für Windows](https://github.com/DanStasiak/airguard-widget). Deutsch und Englisch, keine Cloud, keine zusätzlichen Zugänge.  
+Luftqualität pro Raum, Lüftungshinweise und Fensterempfehlungen für Home Assistant, mit einem Seitenleisten-Panel für den ganzen Haushalt. Ergänzung zum [Luftwächter-Widget für Windows](https://github.com/DanStasiak/airguard-widget). Deutsch und Englisch. Keine Cloud und keine zusätzlichen Zugänge, außer du fragst deine eigene KI zu einem Raum.  
 🇬🇧 [English version](README.md)
 
 <p align="center"><img src="https://raw.githubusercontent.com/DanStasiak/luftwaechter-ha/main/docs/overview_de.png" width="640" alt="Übersicht auf Deutsch"></p>
+
+## Neu in 0.26.0
+- **KI fragen (freiwillig):** Mit einem [AI Task](https://www.home-assistant.io/integrations/ai_task/) erklärt deine KI in der Raumansicht, wie die Werte zusammenpassen, und nennt einen nächsten Schritt. Sie schaltet nichts und kann sich irren.
+- **Update-Leiste** für Administratoren, **eigenes Fenster** im Mehr-Menü und der Verlauf eines Werts per Tippen.
 
 ## Neu in 0.23.0
 
@@ -147,6 +151,6 @@ Benötigt Home Assistant 2025.10 oder neuer, jede Installationsart. Das Panel l�
 3. Automationen aus den Blueprints behalten ihre eigene Kopie; lösche sie, wenn du sie nicht mehr brauchst.
 
 ## Datenschutz
-Alles läuft in deinem Home Assistant. Keine Konten, keine Cloud-Dienste, keine Telemetrie.
+Alles läuft in deinem Home Assistant. Keine Konten, keine Cloud-Dienste, keine Telemetrie. Nur wenn du auf „KI fragen“ tippst, gehen Raumname, Messwerte und Außenwetter an die KI, die du in Home Assistant gewählt hast.
 
 MIT © 2026 Dan Stasiak

@@ -129,6 +129,16 @@
           "description": "Text des Tests. Standard: ein Beispielsatz."
         }
       }
+    },
+    "ask_ai": {
+      "name": "KI fragen",
+      "description": "Der AI Task deines Home Assistant erklärt die Messwerte eines Raums. Die Antwort wird zurückgegeben und zehn Minuten behalten.",
+      "fields": {
+        "room": {
+          "name": "Raum",
+          "description": "Der Raumname genau wie im Panel."
+        }
+      }
     }
   },
   "issues": {

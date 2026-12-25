@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.26.0
+- New: **ask your AI about a room.** With an AI Task in Home Assistant, the room view has an "Ask the AI" button. It explains how the readings fit together and names one next step. Nothing is sent unless you tap it. The action `luftwaechter.ask_ai` does the same for automations.
+- DE: Neu: **Frag deine KI zu einem Raum.** Mit einem AI Task in Home Assistant hat die Raumansicht den Knopf „KI fragen“. Die KI erklärt, wie die Werte zusammenpassen, und nennt einen nächsten Schritt. Gesendet wird nur, wenn du tippst. Die Aktion `luftwaechter.ask_ai` macht dasselbe für Automationen.
+- New: **update bar.** Administrators see a new version in the panel, install it there and restart Home Assistant with two taps.
+- DE: Neu: **Update-Leiste.** Administratoren sehen eine neue Version im Panel, installieren sie dort und starten Home Assistant mit zweimal Tippen neu.
+- New: **own window** (More menu) for the desktop, without the Home Assistant sidebar.
+- DE: Neu: **eigenes Fenster** (Mehr-Menü) für den Desktop, ohne die Seitenleiste von Home Assistant.
+- New: tap a reading in the room view to open its history in Home Assistant.
+- DE: Neu: Tippe in der Raumansicht auf einen Messwert, um seinen Verlauf in Home Assistant zu öffnen.
+
 ## 0.25.1
 - Fix: Luftwächter no longer uses the deprecated Home Assistant constant `CONCENTRATION_PARTS_PER_MILLION` (it is removed in Home Assistant 2027.8). The CO2 unit is now the plain string `ppm`, which works on old and new Home Assistant versions. Nothing changes for you: entities, history and dashboards stay the same.
 - DE: Fix: Luftwächter verwendet die veraltete Home-Assistant-Konstante `CONCENTRATION_PARTS_PER_MILLION` nicht mehr (sie entfällt in Home Assistant 2027.8). Die CO2-Einheit ist jetzt der einfache Text `ppm`, der in alten und neuen Home-Assistant-Versionen funktioniert. Für dich ändert sich nichts: Entitäten, Verlauf und Dashboards bleiben gleich.

@@ -7,16 +7,18 @@ import voluptuous as vol
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
+from . import ai
 from .const import DOMAIN, PANEL_URL, STATIC_URL
 from .coordinator import LuftwaechterCoordinator
 
 PLATFORMS = ["sensor", "binary_sensor"]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-_VERSION = "0.25.1"
+_VERSION = "0.26.0"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -43,12 +45,19 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         for coord in _coords():
             coord.fire_test_reminder(call.data.get("room"), call.data.get("message"))
 
+    async def _ask_ai(call: ServiceCall) -> ServiceResponse:
+        if not (coords := _coords()):
+            raise ServiceValidationError("Luftwächter is not set up")
+        answer = await ai.async_ask(hass, coords[0], call.data["room"])
+        return dict(answer) if call.return_response else None
+
     ids = vol.Schema({vol.Required("entity_id"): cv.entity_ids})
     hass.services.async_register(DOMAIN, "refresh", _refresh)
     hass.services.async_register(DOMAIN, "snooze", _snooze, schema=ids.extend({vol.Optional("minutes", default=30): vol.All(vol.Coerce(float), vol.Range(min=1, max=1440))}))
     hass.services.async_register(DOMAIN, "skip_until_closed", _skip, schema=ids)
     hass.services.async_register(DOMAIN, "clear_snooze", _clear, schema=ids)
     hass.services.async_register(DOMAIN, "test_reminder", _test, schema=vol.Schema({vol.Optional("room"): cv.string, vol.Optional("message"): cv.string}))
+    hass.services.async_register(DOMAIN, "ask_ai", _ask_ai, schema=vol.Schema({vol.Required("room"): cv.string}), supports_response=SupportsResponse.OPTIONAL)
     return True
 
 
@@ -70,7 +79,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             sidebar_title="Luftwächter",
             sidebar_icon="mdi:air-filter",
             require_admin=False,
-            config={},
+            config={"version": _VERSION},
         )
         frontend.add_extra_js_url(hass, f"{STATIC_URL}/luftwaechter-card.js?v={_VERSION}")
         hass.data[DOMAIN]["panel"] = True
