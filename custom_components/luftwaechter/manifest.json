@@ -1,9 +1,9 @@
 {
   "domain": "luftwaechter",
   "name": "Luftwächter",
+  "after_dependencies": ["ai_task"],
   "codeowners": ["@DanStasiak"],
   "config_flow": true,
-  "after_dependencies": ["ai_task"],
   "dependencies": ["http", "frontend", "panel_custom"],
   "documentation": "https://github.com/DanStasiak/luftwaechter-ha",
   "integration_type": "service",
