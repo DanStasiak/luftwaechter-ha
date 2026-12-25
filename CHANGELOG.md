@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.27.0
+- New: the help answers **"How do I …"** in nine short step-by-step guides (add a room, change a sensor, hide a room, limits, reminders, rain, AI, alerts, view). Administrators get a button that opens the right page of Home Assistant.
+- DE: Neu: Die Hilfe beantwortet **„Wie geht das …“** in neun kurzen Schritt-für-Schritt-Anleitungen (Raum hinzufügen, Sensor ändern, Raum ausblenden, Grenzen, Erinnerungen, Regen, KI, Hinweise, Ansicht). Administratoren bekommen einen Knopf, der die richtige Seite von Home Assistant öffnet.
+- New: the help shows the faces of the guardian and, in a room, your current values next to the limits.
+- DE: Neu: Die Hilfe zeigt die Gesichter des Wächters und in einem Raum deine aktuellen Werte neben den Grenzen.
+- Improved: the help keeps its place while new readings arrive, its close button stays in view, and every link and button can be reached with the Tab key.
+- DE: Verbessert: Die Hilfe behält ihre Stelle, wenn neue Werte kommen, der Schließen-Knopf bleibt sichtbar, und alle Links und Knöpfe sind mit der Tab-Taste erreichbar.
+
 ## 0.26.0
 - New: **ask your AI about a room.** With an AI Task in Home Assistant, the room view has an "Ask the AI" button. It explains how the readings fit together and names one next step. Nothing is sent unless you tap it. The action `luftwaechter.ask_ai` does the same for automations.
 - DE: Neu: **Frag deine KI zu einem Raum.** Mit einem AI Task in Home Assistant hat die Raumansicht den Knopf „KI fragen“. Die KI erklärt, wie die Werte zusammenpassen, und nennt einen nächsten Schritt. Gesendet wird nur, wenn du tippst. Die Aktion `luftwaechter.ask_ai` macht dasselbe für Automationen.

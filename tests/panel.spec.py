@@ -173,7 +173,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { const h = el._hass; h.language = 'en'; const e = h.states['sensor.luftwaechter_house']; e.attributes = window.orig; e.last_updated = 't10'; el.hass = Object.assign({}, h); }")
     # help dialog focus handling, room rotation, light theme
     pg.keyboard.press("h"); assert pg.evaluate("el.shadowRoot.activeElement && el.shadowRoot.activeElement.id") == "hclose"
-    pg.keyboard.press("Tab"); assert pg.evaluate("el.shadowRoot.activeElement.id") == "hclose"
+    pg.keyboard.press("Tab"); assert pg.evaluate("!!el.shadowRoot.activeElement.closest('.dlg')")
     pg.keyboard.press("Escape"); assert pg.evaluate("el.shadowRoot.activeElement && el.shadowRoot.activeElement.id") == "help"
     pg.keyboard.press("r"); assert pg.evaluate("el._rot") is True
     pg.evaluate("el._rotStop()"); assert pg.evaluate("el._rot") is False
@@ -254,6 +254,12 @@ with sync_playwright() as p:
       el.panel = {config: {version: "0.26.0"}}; window.info = []; el.addEventListener("hass-more-info", (e) => window.info.push(e.detail.entityId)); el._sel = null; el.hass = h; }""")
     assert "Luftwächter 9.0.0 is ready." in txt()
     clk("#upnow"); pg.wait_for_timeout(50); assert ["update", "install"] in pg.evaluate("window.calls")
+    pg.evaluate("el._help = true; el._render()"); assert pg.evaluate("el.shadowRoot.querySelectorAll('.how').length") == 9 and pg.evaluate("el.shadowRoot.querySelectorAll('.hfaces > span').length") == 4
+    clk(".how summary"); pg.wait_for_timeout(60); pg.evaluate("el._render()"); assert pg.evaluate("el.shadowRoot.querySelectorAll('.how[open]').length") == 1
+    pg.keyboard.press("Tab"); assert pg.evaluate("el.shadowRoot.activeElement !== null")
+    pg.screenshot(path=str(out / "help_how.png"))
+    pg.evaluate("window.went = []; el._goReal = el._go; el._go = (p) => window.went.push(p); 0"); clk(".how[open] [data-go]"); went = pg.evaluate("window.went"); assert went == ["/config/devices/dashboard"], went
+    pg.evaluate("el._help = false; el._render()")
     pg.evaluate("el._select('o')"); clk("#askai"); pg.wait_for_function("el.shadowRoot.textContent.includes('Open it.')")
     clk("[data-more]"); assert pg.evaluate("window.info") == ["sensor.co2_o"]
     pg.screenshot(path=str(out / "ai.png"))
