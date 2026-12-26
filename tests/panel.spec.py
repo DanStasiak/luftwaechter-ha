@@ -272,6 +272,16 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 420, "height": 900}); pg.evaluate("el.shadowRoot.querySelector('.tile').click()")
     pg.wait_for_function("el.shadowRoot.querySelector('.chartwrap svg path') !== null")
     pg.screenshot(path=str(out / "room_phone.png"), full_page=True)
+    # phone: the button that opens the sidebar of Home Assistant; hidden while the sidebar is visible
+    shown = "getComputedStyle(el.shadowRoot.querySelector('#side')).display !== 'none'"
+    assert not pg.evaluate(shown)
+    pg.evaluate("window.side = 0; document.addEventListener('hass-toggle-menu', () => window.side++); el.narrow = true")
+    assert pg.evaluate(shown); clk("#side"); assert pg.evaluate("window.side") == 1
+    clk("#back"); assert pg.evaluate(shown); pg.set_viewport_size({"width": 375, "height": 800})
+    assert pg.evaluate("document.documentElement.scrollWidth <= 375"); pg.screenshot(path=str(out / "overview_phone.png"))
+    pg.evaluate("window.keep = el._hass; el.hass = {language: 'en', states: {}}"); assert pg.evaluate(shown); clk("#side")   # also without readings
+    assert pg.evaluate("window.side") == 2; pg.evaluate("el.hass = window.keep")
+    pg.evaluate("el.narrow = false"); assert not pg.evaluate(shown)
     assert not errs, errs
     if docs:
         docs.mkdir(exist_ok=True)

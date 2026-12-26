@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.2
+- New: on the phone, a **☰ button** at the top left opens the menu of Home Assistant, as in Wasserwächter and Blattwächter.
+- DE: Neu: Auf dem Handy öffnet ein **☰-Knopf** oben links das Menü von Home Assistant, wie im Wasserwächter und Blattwächter.
+
 ## 0.27.1
 - If you like the app, you can now also support it via PayPal, next to the coffee link.
 - DE: Wenn dir die App gefällt, kannst du sie jetzt auch per PayPal unterstützen, neben dem Kaffee-Link.
