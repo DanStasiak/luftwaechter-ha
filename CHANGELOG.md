@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.0
+- New: **Luftwächter helps your harvest dry.** Blattwächter 0.5 can read a room from here, warn when the air is too humid for drying, and show the advice for that room.
+- DE: Neu: **Luftwächter hilft beim Trocknen der Ernte.** Blattwächter 0.5 kann einen Raum von hier lesen, vor zu feuchter Luft beim Trocknen warnen und den Rat für diesen Raum zeigen.
+- New for automations: each room sensor has the attributes `room`, `room_name`, `humidity` and `temperature`.
+- DE: Neu für Automationen: Jeder Raumsensor hat die Attribute `room`, `room_name`, `humidity` und `temperature`.
+
 ## 0.27.2
 - New: on the phone, a **☰ button** at the top left opens the menu of Home Assistant, as in Wasserwächter and Blattwächter.
 - DE: Neu: Auf dem Handy öffnet ein **☰-Knopf** oben links das Menü von Home Assistant, wie im Wasserwächter und Blattwächter.

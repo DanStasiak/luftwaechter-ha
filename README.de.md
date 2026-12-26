@@ -123,6 +123,9 @@ Zweiter Blueprint „Ans Lüften erinnern“: Lüften-Sensor eines Raums wählen
 
 [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDanStasiak%2Fluftwaechter-ha%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fluftwaechter%2Fventilate_reminder.yaml)
 
+## Mit den anderen Wächtern
+[Blattwächter](https://github.com/DanStasiak/blattwaechter) kümmert sich um Pflanzen, [Wasserwächter](https://github.com/DanStasiak/wasserwaechter) ums Gießen. Jeder läuft allein. Solange eine Ernte trocknet, liest Blattwächter 0.5 Feuchte und Rat des Raums von hier. So reden sie miteinander: [die gemeinsame Sprache](docs/FAMILY.md) (englisch).
+
 ## Wandtablet
 **Kiosk-Modus** (Taste `K` oder Menü → „Kiosk-Modus“): größte Schrift, Räume wechseln automatisch, Knöpfe blenden aus. Direkt starten: `https://<dein-ha>/luftwaechter#kiosk`. Im Menü außerdem: Browser-Hinweise (wenn ein Raum schlecht wird), Sprache wählen, Ansicht zurücksetzen.
 

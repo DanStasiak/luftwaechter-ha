@@ -229,7 +229,7 @@ class RoomSensor(CoordinatorEntity[LuftwaechterCoordinator], SensorEntity):
     _attr_icon = "mdi:air-filter"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = LEVEL_OPTIONS
-    _unrecorded_attributes = frozenset({"devices", "sources", "values"})
+    _unrecorded_attributes = frozenset({"devices", "sources", "values", "humidity", "temperature"})
 
     def __init__(self, coord: LuftwaechterCoordinator, entry: ConfigEntry, key: str) -> None:
         super().__init__(coord)
@@ -260,4 +260,9 @@ class RoomSensor(CoordinatorEntity[LuftwaechterCoordinator], SensorEntity):
     @property
     def extra_state_attributes(self) -> dict:
         r = self._room() or {}
-        return {k: r.get(k) for k in ("action", "headline", "detail", "window", "ventMin", "trend", "warn", "mold", "dew", "since", "values", "devices", "sources")}
+        raw = {v["key"]: v["raw"] for v in r.get("values", [])}
+        return {
+            # The common language of the guardians, see docs/FAMILY.md
+            "guardian": DOMAIN, "room": self._key, "room_name": r.get("name"), "humidity": raw.get("humidity"), "temperature": raw.get("temperature"),
+            **{k: r.get(k) for k in ("action", "headline", "detail", "window", "ventMin", "trend", "warn", "mold", "dew", "since", "values", "devices", "sources")},
+        }

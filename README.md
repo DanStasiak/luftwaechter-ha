@@ -365,6 +365,9 @@ English and German, chosen per user from the profile language.
 - **Too many devices listed**: give only the wanted ones the label `airguard`.
 - **History chart is empty**: the sensors need recorder history; recorder-excluded sensors have none.
 
+## With the other guardians
+[Blattwächter](https://github.com/DanStasiak/blattwaechter) looks after plants, [Wasserwächter](https://github.com/DanStasiak/wasserwaechter) after watering. Each works alone. While a harvest dries, Blattwächter 0.5 reads the humidity and the advice of the room from here. How they talk to each other: [the common language](docs/FAMILY.md).
+
 ## Windows widget
 Luftwächter also exists as a small desktop widget for Windows, [airguard-widget](https://github.com/DanStasiak/airguard-widget). It connects straight to your Home Assistant, shows the same rooms and advice on the desktop and in the tray, and has a simple view for family members who do not use Home Assistant. You do not need this integration for the widget, and the widget is not needed for this integration. Use both and the widget's right-click menu opens this panel directly (**Open Luftwächter panel in Home Assistant**).
 

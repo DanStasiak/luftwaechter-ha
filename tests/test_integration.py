@@ -348,3 +348,20 @@ async def test_ask_ai_explains_a_room_and_keeps_the_answer(hass, enable_custom_i
     assert len(asked) == 1
     with pytest.raises(HomeAssistantError):
         await ask("Attic")
+
+
+async def test_common_language(hass, enable_custom_integrations):
+    """Other guardians find a room by these attributes, see docs/FAMILY.md."""
+    areas, ents = ar.async_get(hass), er.async_get(hass)
+    cellar = areas.async_create("Cellar")
+    for uid, dc, val in (("c", "carbon_dioxide", "600"), ("t", "temperature", "18"), ("h", "humidity", "72")):
+        e = ents.async_get_or_create("sensor", "test", uid, original_device_class=dc)
+        ents.async_update_entity(e.entity_id, area_id=cellar.id)
+        hass.states.async_set(e.entity_id, val, {"device_class": dc})
+    entry = MockConfigEntry(domain=DOMAIN, data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    says = hass.states.get("sensor.luftwachter_cellar").attributes
+    assert (says["guardian"], says["room"], says["room_name"]) == ("luftwaechter", cellar.id, "Cellar")
+    assert (says["humidity"], says["temperature"]) == (72, 18)
