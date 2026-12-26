@@ -365,3 +365,35 @@ async def test_common_language(hass, enable_custom_integrations):
     says = hass.states.get("sensor.luftwachter_cellar").attributes
     assert (says["guardian"], says["room"], says["room_name"]) == ("luftwaechter", cellar.id, "Cellar")
     assert (says["humidity"], says["temperature"]) == (72, 18)
+
+
+async def test_plants_in_the_room(hass, enable_custom_integrations):
+    """Short airing for plants when it is cold, and humid air explained. Without the other guardians nothing changes."""
+    from homeassistant.util import dt as dt_util
+
+    entry, _ = await _setup(hass, "1300", {"outside_temp_sensor": "sensor.outside"})
+    ents = er.async_get(hass)
+    area = ar.async_get(hass).async_get_area_by_name("Office").id
+    e = ents.async_get_or_create("sensor", "test", "hum", original_device_class="humidity")
+    ents.async_update_entity(e.entity_id, area_id=area)
+    hass.states.async_set(e.entity_id, "72", {"device_class": "humidity"})
+    hass.states.async_set("sensor.outside", "7")
+
+    async def room():
+        await hass.data[DOMAIN][entry.entry_id].async_refresh()
+        await hass.async_block_till_done()
+        return hass.states.get("sensor.luftwachter_office").attributes
+
+    before = await room()
+    assert "10 minutes" in before["detail"] and "lants" not in before["detail"] and before["mold"]
+    hass.states.async_set("binary_sensor.p", "off", {"guardian": "blattwaechter", "room": area, "phase": "growing"})
+    now = dt_util.utcnow()
+    hass.states.async_set("binary_sensor.w", "off", {"guardian": "wasserwaechter", "room": area, "last_watered": now.isoformat()})
+    after = await room()
+    assert "5 minutes" in after["detail"] and "7 °C outside" in after["detail"] and "watered here" in after["detail"]
+    assert after["mold"] and "mold risk" in after["detail"]
+    hass.states.async_set("sensor.outside", "14")
+    hass.states.async_set("binary_sensor.p", "off", {"guardian": "blattwaechter", "room": area, "phase": "drying"})
+    hass.states.async_set("binary_sensor.w", "off", {"guardian": "wasserwaechter", "room": area, "last_watered": "2020-01-01T00:00:00+00:00"})
+    last = await room()
+    assert "harvest is drying" in last["detail"] and "watered here" not in last["detail"] and "draught" not in last["detail"]

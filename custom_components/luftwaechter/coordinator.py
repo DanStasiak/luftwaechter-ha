@@ -44,6 +44,7 @@ from .const import (
     LABEL,
     SCAN_SECONDS,
     STORE_KEY,
+    WATERED_SECONDS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -221,6 +222,25 @@ class LuftwaechterCoordinator(DataUpdateCoordinator[dict]):
                 areas.append({"id": area_id, "name": area.name, "entities": ents})
         return areas, labelled
 
+    def _plants(self) -> dict[str, dict[str, bool]]:
+        """What Blattwächter and Wasserwächter say about each area, see docs/FAMILY.md. Empty without them."""
+        found: dict[str, dict[str, bool]] = {}
+        now = dt_util.utcnow().timestamp()
+        for st in self.hass.states.async_all("binary_sensor"):
+            who, room = st.attributes.get("guardian"), st.attributes.get("room")
+            if not room or who not in ("blattwaechter", "wasserwaechter"):
+                continue
+            here = found.setdefault(str(room), {})
+            if who == "blattwaechter":
+                phase = st.attributes.get("phase")
+                if phase in ("growing", "drying"):
+                    here[phase] = True
+                continue
+            at = dt_util.parse_datetime(str(st.attributes.get("last_watered") or ""))
+            if at is not None and 0 <= now - at.timestamp() <= WATERED_SECONDS:
+                here["watered"] = True
+        return found
+
     async def _weather(self) -> tuple[dict | None, str]:
         eid = self.weather_entity
         if not eid:
@@ -332,7 +352,8 @@ class LuftwaechterCoordinator(DataUpdateCoordinator[dict]):
         self.lang = (self.hass.config.language or "en").split("-")[0]
         areas, labelled = self._collect_areas()
         excluded = set(self.entry.options.get(CONF_EXCLUDE) or [])
-        areas = [a for a in areas if a["id"] not in excluded]
+        plants = self._plants()
+        areas = [{**a, "plants": plants.get(a["id"], {})} for a in areas if a["id"] not in excluded]
         weather, rain_at = await self._weather()
         outside_sensor = self._outside_temp()
         if outside_sensor is not None:

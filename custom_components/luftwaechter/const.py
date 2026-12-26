@@ -21,6 +21,7 @@ CONF_REM_FROM = "reminder_from"
 CONF_REM_TO = "reminder_to"
 CONF_MUTE = "mute_entities"
 CONF_IGNORE = "ignored_windows"
+WATERED_SECONDS = 3 * 3600  # that long a watering may explain humid air
 EVENT_REMINDER = "luftwaechter_reminder"
 STORE_KEY = "luftwaechter.reminders"
 DEFAULT_MOLD_RH = 70

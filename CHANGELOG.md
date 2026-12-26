@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0
+- New: **plant-friendly airing.** If a planting of Blattwächter 0.6 grows in the room and it is below 10 °C outside, the advice is 5 minutes and names the cold draught.
+- DE: Neu: **Lüften mit Rücksicht auf Pflanzen.** Wächst im Raum eine Pflanzung aus Blattwächter 0.6 und sind es draußen unter 10 °C, lautet der Rat 5 Minuten, mit Hinweis auf den kalten Luftzug.
+- New: **humidity explained.** Above 60 % the advice says if plants were watered in the room within the last 3 hours (Wasserwächter 0.4), or if a harvest is drying there. The mold warning stays as it was.
+- DE: Neu: **Feuchte erklärt.** Über 60 % sagt der Rat, ob im Raum in den letzten 3 Stunden gegossen wurde (Wasserwächter 0.4) oder ob dort eine Ernte trocknet. Die Schimmelwarnung bleibt, wie sie war.
+
 ## 0.28.0
 - New: **Luftwächter helps your harvest dry.** Blattwächter 0.5 can read a room from here, warn when the air is too humid for drying, and show the advice for that room.
 - DE: Neu: **Luftwächter hilft beim Trocknen der Ernte.** Blattwächter 0.5 kann einen Raum von hier lesen, vor zu feuchter Luft beim Trocknen warnen und den Rat für diesen Raum zeigen.

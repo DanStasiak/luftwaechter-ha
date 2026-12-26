@@ -113,6 +113,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "rem_cold": " Draußen sind {t} °C.",
         "wait_rain": "Es regnet. Lüften, sobald der Regen aufhört.",
         "open_for": " Fenster seit {m} min offen.",
+        "plants_cold": " Hier stehen Pflanzen, draußen sind {t} °C: nur kurz lüften und sie aus dem kalten Luftzug nehmen.",
+        "plants_wet": " Hier wurde vor Kurzem gegossen, das kann die Feuchte eine Weile erhöhen.",
+        "plants_dry": " Hier trocknet eine Ernte und gibt Feuchte ab.",
         "open": "offen", "closed": "zu", "opening": "öffnet", "closing": "schließt",
         "dirs": "N,NO,O,SO,S,SW,W,NW",
         "g_light": "Licht", "g_power": "Strom", "g_heat": "Heizung", "g_cover": "Rollo",
@@ -160,6 +163,9 @@ TEXTS: dict[str, dict[str, str]] = {
         "rem_cold": " It is {t} °C outside.",
         "wait_rain": "It is raining. Ventilate once the rain stops.",
         "open_for": " Window open for {m} min.",
+        "plants_cold": " Plants stand here and it is {t} °C outside: ventilate only briefly and keep them out of the cold draught.",
+        "plants_wet": " Plants were watered here not long ago, that can raise the humidity for a while.",
+        "plants_dry": " A harvest is drying here and gives off moisture.",
         "open": "open", "closed": "closed", "opening": "opening", "closing": "closing",
         "dirs": "N,NE,E,SE,S,SW,W,NW",
         "g_light": "Light", "g_power": "Power", "g_heat": "Heating", "g_cover": "Blinds",
@@ -311,6 +317,7 @@ class RoomEval:
     nsrc: int
     sources: dict[str, list[str]]
     entities: list[dict]
+    plants: dict[str, bool] = field(default_factory=dict)
 
 
 def eval_room(area: dict, labelled: set[str], lang: str, now: float, limits: dict | None = None) -> RoomEval:
@@ -341,7 +348,7 @@ def eval_room(area: dict, labelled: set[str], lang: str, now: float, limits: dic
         worst=max(known) if known else None, has_air=has_air, warn=warn,
         nsrc=sum(p.count for p in picks.values() if p),
         sources={dc: (picks[dc].entity_ids if picks[dc] else []) for dc in AIR_CLASSES},
-        entities=ents,
+        entities=ents, plants=area.get("plants") or {},
     )
 
 
@@ -435,6 +442,7 @@ def devices_view(room: RoomEval, labelled: set[str], lang: str) -> list[dict]:
     return out
 
 
+PLANTS_COLD = 10  # below this many °C outside a draught can harm indoor plants
 MOLD_RH = 70  # sustained relative humidity above this invites mold on cold surfaces
 
 
@@ -564,6 +572,10 @@ def advice(room: RoomEval, weather: dict | None, rain_at: str, lang: str, limits
         how, how_m = tx(lang, "how10"), 10
     else:
         how, how_m = tx(lang, "how15"), 15
+    plants = room.plants
+    cold_plants = bool(plants.get("growing")) and ot is not None and ot < PLANTS_COLD
+    if cold_plants:
+        how, how_m = tx(lang, "how5"), 5
     vent_min = 0
     if co2 is None and pm is None:
         action, head, detail = "unknown", tx(lang, "no_data"), tx(lang, "no_data_d")
@@ -604,6 +616,13 @@ def advice(room: RoomEval, weather: dict | None, rain_at: str, lang: str, limits
         detail = tx(lang, "win_stay") if has_window else tx(lang, "air_fine")
     if wst == "open" and open_min >= CLOSE_AFTER_MIN and action in ("close", "keep_open"):
         detail += tx(lang, "open_for", m=open_min)
+    if cold_plants and action in ("open", "keep_open"):
+        detail += tx(lang, "plants_cold", t=fmt(ot, 0, lang))
+    if hh is not None and hh > 60 and action != "unknown":
+        if plants.get("drying"):
+            detail += tx(lang, "plants_dry")
+        if plants.get("watered"):
+            detail += tx(lang, "plants_wet")
     mold = hh is not None and hh >= mold_limit(limits) and action != "unknown"
     if mold:
         detail += tx(lang, "mold_d")
