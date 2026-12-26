@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.1
+- If you like the app, you can now also support it via PayPal, next to the coffee link.
+- DE: Wenn dir die App gefällt, kannst du sie jetzt auch per PayPal unterstützen, neben dem Kaffee-Link.
+
 ## 0.27.0
 - New: the help answers **"How do I …"** in nine short step-by-step guides (add a room, change a sensor, hide a room, limits, reminders, rain, AI, alerts, view). Administrators get a button that opens the right page of Home Assistant.
 - DE: Neu: Die Hilfe beantwortet **„Wie geht das …“** in neun kurzen Schritt-für-Schritt-Anleitungen (Raum hinzufügen, Sensor ändern, Raum ausblenden, Grenzen, Erinnerungen, Regen, KI, Hinweise, Ansicht). Administratoren bekommen einen Knopf, der die richtige Seite von Home Assistant öffnet.

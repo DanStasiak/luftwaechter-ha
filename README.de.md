@@ -5,7 +5,7 @@
 
 [![Validate](https://github.com/DanStasiak/luftwaechter-ha/actions/workflows/validate.yml/badge.svg)](https://github.com/DanStasiak/luftwaechter-ha/actions/workflows/validate.yml)
 [![Release](https://img.shields.io/github/v/release/DanStasiak/luftwaechter-ha)](https://github.com/DanStasiak/luftwaechter-ha/releases)
-[![Lizenz: MIT](https://img.shields.io/github/license/DanStasiak/luftwaechter-ha)](LICENSE) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dstasiak)
+[![Lizenz: MIT](https://img.shields.io/github/license/DanStasiak/luftwaechter-ha)](LICENSE) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dstasiak) [![Unterstützen per PayPal](https://img.shields.io/badge/PayPal-Unterstützen-0070BA?logo=paypal&logoColor=white)](https://paypal.biz/DanStasiak)
 
 Luftqualität pro Raum, Lüftungshinweise und Fensterempfehlungen für Home Assistant, mit einem Seitenleisten-Panel für den ganzen Haushalt. Ergänzung zum [Luftwächter-Widget für Windows](https://github.com/DanStasiak/airguard-widget). Deutsch und Englisch. Keine Cloud und keine zusätzlichen Zugänge, außer du fragst deine eigene KI zu einem Raum.  
 🇬🇧 [English version](README.md)

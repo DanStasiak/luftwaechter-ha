@@ -8,6 +8,6 @@ authors:
 repository-code: "https://github.com/DanStasiak/luftwaechter-ha"
 url: "https://github.com/DanStasiak/luftwaechter-ha"
 license: MIT
-version: "0.27.0"
-date-released: "2026-12-25"
+version: "0.27.1"
+date-released: "2026-12-26"
 keywords: [home-assistant, air-quality, co2, ventilation]

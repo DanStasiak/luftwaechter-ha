@@ -11,7 +11,7 @@
 [![Downloads](https://img.shields.io/github/downloads/DanStasiak/luftwaechter-ha/total)](https://github.com/DanStasiak/luftwaechter-ha/releases)
 [![Last commit](https://img.shields.io/github/last-commit/DanStasiak/luftwaechter-ha)](https://github.com/DanStasiak/luftwaechter-ha/commits/main)
 [![Stars](https://img.shields.io/github/stars/DanStasiak/luftwaechter-ha?style=flat)](https://github.com/DanStasiak/luftwaechter-ha/stargazers)
-[![Issues](https://img.shields.io/github/issues/DanStasiak/luftwaechter-ha)](https://github.com/DanStasiak/luftwaechter-ha/issues) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dstasiak)
+[![Issues](https://img.shields.io/github/issues/DanStasiak/luftwaechter-ha)](https://github.com/DanStasiak/luftwaechter-ha/issues) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dstasiak) [![Support via PayPal](https://img.shields.io/badge/PayPal-Support-0070BA?logo=paypal&logoColor=white)](https://paypal.biz/DanStasiak)
 
 🇩🇪 [Deutsche Version](README.de.md)
 
@@ -387,7 +387,7 @@ Needs Home Assistant 2025.10 or newer, any install type (OS, Container, Core, Su
 
 ## Support the project
 
-Luftwächter is free and stays free. If it makes your home a little better and you would like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/dstasiak) (the *Sponsor* button on this page leads there too). Entirely optional; the integration never asks for it. Please also support [Home Assistant](https://www.home-assistant.io) itself.
+Luftwächter is free and stays free. If it makes your home a little better and you would like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/dstasiak) or [use PayPal](https://paypal.biz/DanStasiak) (the *Sponsor* button on this page leads there too). Entirely optional; the integration never asks for it. Please also support [Home Assistant](https://www.home-assistant.io) itself.
 
 ## Privacy
 Everything runs inside your Home Assistant. No accounts, no cloud services, no telemetry.
