@@ -203,7 +203,8 @@ with sync_playwright() as p:
     assert 'src="/luftwaechter_static/mascot/poor.png"' in pg.evaluate("el._mascot('poor')") and "good.png" in pg.evaluate("el._mascot('good')")
     assert 'mascot/unknown.png' in pg.evaluate("el._mascot('weird')")
     pg.evaluate("el._hass.themes = { darkMode: true }"); assert "fair-dark.png" in pg.evaluate("el._mascot('fair')"); pg.evaluate("delete el._hass.themes")
-    assert pg.evaluate("el.shadowRoot.querySelector('.sumhead .mascot.emo')?.textContent") == "😷", "image failure falls back to the emoji"
+    # the browser reports a missing image a moment later, so wait for the fallback
+    pg.wait_for_function("el.shadowRoot.querySelector('.sumhead .mascot.emo')?.textContent === '😷'", timeout=5000)
     pg.keyboard.press("g"); assert pg.evaluate("el._emoji") is True and "emo" in pg.evaluate("el._mascot('good')")
     pg.keyboard.press("g"); assert pg.evaluate("el._emoji") is False
     pg.evaluate("() => { el._emoji = true; el.shadowRoot.querySelector('#reset').click(); }"); assert pg.evaluate("el._emoji") is False
