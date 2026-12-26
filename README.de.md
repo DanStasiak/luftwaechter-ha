@@ -154,3 +154,5 @@ Benötigt Home Assistant 2025.10 oder neuer, jede Installationsart. Das Panel l�
 Alles läuft in deinem Home Assistant. Keine Konten, keine Cloud-Dienste, keine Telemetrie. Nur wenn du auf „KI fragen“ tippst, gehen Raumname, Messwerte und Außenwetter an die KI, die du in Home Assistant gewählt hast.
 
 MIT © 2026 Dan Stasiak
+
+<p align="center"><a href="https://www.stasiak.net"><img src="https://www.stasiak.net/brand/banner-github.png" width="640" alt="Dan Stasiak: Home Assistant tools, 3D prints, smart caravan"></a></p>

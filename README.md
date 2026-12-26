@@ -396,3 +396,5 @@ Everything runs inside your Home Assistant. No accounts, no cloud services, no t
 Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in the [changelog](CHANGELOG.md).
 
 MIT © 2026 Dan Stasiak
+
+<p align="center"><a href="https://www.stasiak.net"><img src="https://www.stasiak.net/brand/banner-github.png" width="640" alt="Dan Stasiak: Home Assistant tools, 3D prints, smart caravan"></a></p>
