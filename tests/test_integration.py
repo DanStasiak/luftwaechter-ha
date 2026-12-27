@@ -397,3 +397,58 @@ async def test_plants_in_the_room(hass, enable_custom_integrations):
     hass.states.async_set("binary_sensor.w", "off", {"guardian": "wasserwaechter", "room": area, "last_watered": "2020-01-01T00:00:00+00:00"})
     last = await room()
     assert "harvest is drying" in last["detail"] and "watered here" not in last["detail"] and "draught" not in last["detail"]
+
+
+async def test_only_the_air_of_the_room_counts(hass, enable_custom_integrations):
+    """Seen in a real home: the case of an electricity meter, the core of a humidifier and our own averages."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import label_registry as lr
+
+    areas, ents, devs = ar.async_get(hass), er.async_get(hass), dr.async_get(hass)
+    utility, services, bath = (areas.async_create(n) for n in ("Utility", "Services", "Bath"))
+    other = MockConfigEntry(domain="test")
+    other.add_to_hass(hass)
+
+    def add(uid, dc, val, area, device=None):
+        dev = devs.async_get_or_create(config_entry_id=other.entry_id, identifiers={("test", device)}) if device else None
+        e = ents.async_get_or_create("sensor", "test", uid, original_device_class=dc, device_id=dev.id if dev else None, config_entry=other)
+        if dev:
+            devs.async_update_device(dev.id, area_id=area.id)
+        else:
+            ents.async_update_entity(e.entity_id, area_id=area.id)
+        hass.states.async_set(e.entity_id, val, {"device_class": dc, "friendly_name": uid.replace("_", " ")})
+        return e.entity_id
+
+    add("air", "carbon_dioxide", "600", utility)
+    add("motion_temperature", "temperature", "21", utility, "motion")
+    meter = add("meter_temperature", "temperature", "53.4", utility, "meter")
+    add("meter_power", "power", "120", utility, "meter")
+    add("humidifier_core_temperature", "temperature", "38.6", utility, "humidifier")
+    add("bath_co2", "carbon_dioxide", "unavailable", bath)
+    add("bath_temperature", "temperature", "27", bath)
+
+    entry = MockConfigEntry(domain=DOMAIN, data={})
+    entry.add_to_hass(hass)
+    own = devs.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)})
+    devs.async_update_device(own.id, area_id=services.id)
+    old = ents.async_get_or_create("sensor", DOMAIN, f"{entry.entry_id}_room_{services.id}", config_entry=entry, device_id=own.id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coord = hass.data[DOMAIN][entry.entry_id]
+    await coord.async_refresh()
+    await hass.async_block_till_done()
+
+    rooms = {r["name"]: r for r in coord.data["rooms"]}
+    assert set(rooms) == {"Utility", "Bath"}
+    assert ents.async_get(old.entity_id) is None
+    values = {v["key"]: v["raw"] for v in rooms["Utility"]["values"]}
+    assert values["temperature"] == 21 and rooms["Utility"]["level"] == "good"
+    assert rooms["Bath"]["level"] == "unknown" and rooms["Bath"]["action"] == "unknown"
+    assert coord.data["temp_avg"] is not None and coord.data["level"] == "good"
+
+    # The label says: this one, please.
+    label = lr.async_get(hass).async_create("airguard")
+    ents.async_update_entity(meter, labels={label.label_id})
+    await coord.async_refresh()
+    values = {v["key"]: v["raw"] for v in {r["name"]: r for r in coord.data["rooms"]}["Utility"]["values"]}
+    assert values["temperature"] == 53.4

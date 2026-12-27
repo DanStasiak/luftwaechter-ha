@@ -126,6 +126,8 @@ The integration recalculates every minute (or on demand with the `luftwaechter.r
 
 ## How rooms are found
 Put your CO₂ and/or fine dust (PM2.5) sensors into an **area**. Temperature, humidity and window sensors in the same area are used too.
+Left out by themselves: the temperature inside a device (an electricity meter, a plug, the core of a humidifier), dew point, battery and chip temperatures.
+
 Optional: give entities the label `airguard` to choose exactly which sensors and devices are used. Without the label the panel shows lights, heating and blinds of the area.
 
 ## Limits

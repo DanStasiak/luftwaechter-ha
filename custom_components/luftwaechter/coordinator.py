@@ -58,6 +58,7 @@ class LuftwaechterCoordinator(DataUpdateCoordinator[dict]):
         )
         self.entry = entry
         self.lang = "en"
+        self.own_areas: set[str] = set()
         self._samples: dict[str, deque] = {}
         self._levels: dict[str, str] | None = None
         self._since: dict[str, tuple[str, float]] = {}
@@ -180,6 +181,33 @@ class LuftwaechterCoordinator(DataUpdateCoordinator[dict]):
     def weather_entity(self) -> str | None:
         return self.entry.options.get(CONF_WEATHER) or self.entry.data.get(CONF_WEATHER)
 
+    def _inside_device(self, ent_reg: er.EntityRegistry, ent: er.RegistryEntry) -> bool:
+        """The temperature of a device that measures electricity (meter, plug) is that of its case, not of the room."""
+        if (ent.device_class or ent.original_device_class) != "temperature" or not ent.device_id:
+            return False
+        kin = er.async_entries_for_device(ent_reg, ent.device_id, include_disabled_entities=True)
+        classes = {e.device_class or e.original_device_class for e in kin if e.domain == "sensor"}
+        return bool(classes & {"power", "energy", "apparent_power"}) and "humidity" not in classes and not any(e.domain == "climate" for e in kin)
+
+    def forget_own_rooms(self) -> None:
+        """Up to 0.30.1 the area of our own sensors could count as a room. Remove what is left of it."""
+        ent_reg = er.async_get(self.hass)
+        rooms = {r["key"] for r in (self.data or {}).get("rooms", [])}
+        eid = self.entry.entry_id
+        for area_id in self.own_areas - rooms:
+            if any(
+                e.platform != DOMAIN and (e.device_class or e.original_device_class) in ("carbon_dioxide", "pm25")
+                for e in self._area_entries(ent_reg, area_id)
+            ):
+                continue  # a real room whose sensor is only offline or whose user excluded it
+            for ent in er.async_entries_for_config_entry(ent_reg, eid):
+                if ent.unique_id in (f"{eid}_room_{area_id}", f"{eid}_ventilate_{area_id}", f"{eid}_close_{area_id}"):
+                    ent_reg.async_remove(ent.entity_id)
+
+    def _area_entries(self, ent_reg: er.EntityRegistry, area_id: str) -> list[er.RegistryEntry]:
+        devices = {d.id for d in dr.async_entries_for_area(dr.async_get(self.hass), area_id)}
+        return [e for e in ent_reg.entities.values() if e.area_id == area_id or (not e.area_id and e.device_id in devices)]
+
     def _collect_areas(self) -> tuple[list[dict], set[str]]:
         areas_reg = ar.async_get(self.hass)
         ent_reg = er.async_get(self.hass)
@@ -188,6 +216,7 @@ class LuftwaechterCoordinator(DataUpdateCoordinator[dict]):
         label_ids = {lb.label_id for lb in lab_reg.async_list_labels() if lb.name.lower() == LABEL or lb.label_id == LABEL}
         labelled: set[str] = set()
         by_area: dict[str, list[dict]] = {}
+        self.own_areas = set()
         for ent in ent_reg.entities.values():
             if ent.disabled_by or ent.hidden_by:
                 continue
@@ -198,6 +227,9 @@ class LuftwaechterCoordinator(DataUpdateCoordinator[dict]):
                 dev = dev_reg.async_get(ent.device_id)
                 area_id = dev.area_id if dev else None
             if not area_id:
+                continue
+            if ent.platform == DOMAIN:  # our own averages are not a room
+                self.own_areas.add(area_id)
                 continue
             st = self.hass.states.get(ent.entity_id)
             if st is None:
@@ -211,6 +243,7 @@ class LuftwaechterCoordinator(DataUpdateCoordinator[dict]):
                     "name": st.name or ent.name or ent.original_name or ent.entity_id,
                     "state": st.state,
                     "device_class": st.attributes.get("device_class") or ent.original_device_class,
+                    "inside_device": not (label_ids & set(ent.labels)) and self._inside_device(ent_reg, ent),
                     "last_reported": st.last_reported.timestamp() if st.last_reported else 0,
                     "last_changed": st.last_changed.timestamp() if st.last_changed else 0,
                 }

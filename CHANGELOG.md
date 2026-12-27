@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.30.2
+- Fixed: **the inside of a device no longer counts as room temperature.** The case of an electricity meter or a plug, and the core of a humidifier, are now left out. Before, they could make a room look far too warm.
+- Fixed: Luftwächter could take its own average values for a room, if you had put its device into an area. That room is gone now, and the averages are right again.
+- Fixed: a room whose air sensor is offline now says "No data" in grey. It no longer turns red because of the temperature alone.
+- If you want such a sensor to count anyway, give it the label `airguard` in Home Assistant.
+- DE: Behoben: **Das Innere eines Geräts zählt nicht mehr als Raumtemperatur.** Das Gehäuse eines Stromzählers oder einer Steckdose und der Kern eines Befeuchters bleiben jetzt außen vor. Bisher konnten sie einen Raum viel zu warm aussehen lassen.
+- DE: Behoben: Luftwächter konnte seine eigenen Durchschnittswerte für einen Raum halten, wenn sein Gerät einem Bereich zugeordnet war. Dieser Raum ist jetzt weg, und die Durchschnitte stimmen wieder.
+- DE: Behoben: Ein Raum, dessen Luftsensor offline ist, zeigt jetzt grau „Keine Messwerte“. Er wird nicht mehr allein wegen der Temperatur rot.
+- DE: Soll so ein Sensor trotzdem zählen, gib ihm in Home Assistant das Label `airguard`.
+
 ## 0.30.1
 - Fixed: in kiosk mode the bar at the top was missing, and with it the way to the other guardians. The bar now stays, and a clear button **Leave kiosk mode** is on every page.
 - DE: Behoben: Im Kiosk-Modus fehlte die Leiste oben und damit der Weg zu den anderen Wächtern. Die Leiste bleibt jetzt, und auf jeder Seite steht ein deutlicher Knopf **Kiosk-Modus beenden**.

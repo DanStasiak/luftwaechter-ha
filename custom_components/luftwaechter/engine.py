@@ -39,7 +39,8 @@ def norm_limits(limits: dict | None) -> dict:
 DEVICE_DOMAINS = ("light", "switch", "climate", "cover", "button")
 
 _BAD_TEMP_NAME = re.compile(
-    r"taupunkt|dew|device_temp|ger[aä]tetemp|chip|cpu|prozessor|battery|batterie"
+    r"taupunkt|dew|device[ _]temp|ger[aä]tetemp|chip|cpu|prozessor|battery|batterie"
+    r"|(?:^|[ _.])(?:core|kern|mcu|case|geh[aä]use|nozzle|d[uü]se|heatbed|druckbett)(?:[ _]?temp|$)"
 )
 
 CONDITIONS = {
@@ -247,6 +248,8 @@ def is_candidate(e: dict, dc: str) -> bool:
         return False
     t = f"{e.get('entity_id', '')} {e.get('name', '')}".lower()
     if dc == "temperature":
+        if e.get("inside_device"):  # the inside of a meter or plug, not the room
+            return False
         if _BAD_TEMP_NAME.search(t):
             return False
         return -30 < v < 60
@@ -342,7 +345,8 @@ def eval_room(area: dict, labelled: set[str], lang: str, now: float, limits: dic
         level_range(tt, 17, 23, 13, 25),
         level_range(hh, 30, 60, 25, 70),
     ]
-    known = [lv for lv in levels if lv is not None]
+    # Without CO2 and fine dust nobody can judge the air: temperature alone must not turn a room red.
+    known = [lv for lv in levels if lv is not None] if co2 is not None or pm is not None else []
     return RoomEval(
         key=area["id"], name=name, co2=co2, pm=pm, t=tt, h=hh, levels=levels,
         worst=max(known) if known else None, has_air=has_air, warn=warn,
