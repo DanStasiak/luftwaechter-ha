@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.1
+- Fixed: the Luftwächter card on a dashboard sometimes showed "Configuration error" when a page was loaded for the first time.
+- DE: Behoben: Die Luftwächter-Karte auf einem Dashboard zeigte beim ersten Laden einer Seite manchmal „Konfigurationsfehler“.
+
 ## 0.31.0
 - New under Configure: **Temperature does not count here.** Choose rooms that are warm or cold on purpose, such as a boiler, utility or server room. Their temperature is still shown, but it no longer changes the colour or the advice. CO₂, fine dust and humidity count as before.
 - From 40 °C on the temperature counts in every room, and the advice says "Very hot: please check the room" instead of "open the window". Luftwächter does not replace a smoke detector.

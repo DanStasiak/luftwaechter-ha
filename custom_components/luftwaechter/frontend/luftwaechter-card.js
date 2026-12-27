@@ -149,7 +149,12 @@ class LuftwaechterCardEditor extends HTMLElement {
     f.data = { room: "", title: "", values: true, compact: false, symbols: false, accent: false, face_style: "mascot", ...this._cfg, tap_action: tap };
   }
 }
-customElements.define("luftwaechter-card", LuftwaechterCard);
-customElements.define("luftwaechter-card-editor", LuftwaechterCardEditor);
+/* Home Assistant replaces the list of elements while it starts. What was defined before is forgotten, so wait for it. */
+(function offer(tries) {
+  if (!customElements.get("home-assistant") && tries < 200) { setTimeout(offer, 50, tries + 1); return; }
+  if (customElements.get("luftwaechter-card")) return;
+  customElements.define("luftwaechter-card", LuftwaechterCard);
+  customElements.define("luftwaechter-card-editor", LuftwaechterCardEditor);
+})(0);
 window.customCards = window.customCards || [];
 window.customCards.push({ type: "luftwaechter-card", name: "Luftwächter", description: "Air quality advice for one room or the whole house.", preview: false });
