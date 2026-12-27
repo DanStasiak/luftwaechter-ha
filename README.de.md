@@ -124,6 +124,10 @@ Zweiter Blueprint „Ans Lüften erinnern“: Lüften-Sensor eines Raums wählen
 [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FDanStasiak%2Fluftwaechter-ha%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fluftwaechter%2Fventilate_reminder.yaml)
 
 ## Mit den anderen Wächtern
+<p align="center"><img src="https://raw.githubusercontent.com/DanStasiak/luftwaechter-ha/main/docs/family.webp" width="720" alt="Die drei Wächter nebeneinander"></p>
+
+**Eine Leiste für alle.** Ist mehr als ein Wächter installiert, bringt dich die Leiste oben von einem zum nächsten. Die kleinen Gesichter zeigen, wie es dort steht, und ein oranger oder roter Punkt heißt: Schau mal nach. Die Sprache, die du dort wählst, gilt für alle in diesem Browser.
+
 [Blattwächter](https://github.com/DanStasiak/blattwaechter) kümmert sich um Pflanzen, [Wasserwächter](https://github.com/DanStasiak/wasserwaechter) ums Gießen. Jeder läuft allein. Solange eine Ernte trocknet, liest Blattwächter 0.5 Feuchte und Rat des Raums von hier. In einem Raum mit Pflanzen wird der Lüftungsrat unter 10 °C draußen kürzer, und feuchte Luft wird erklärt, wenn gerade gegossen wurde. So reden sie miteinander: [die gemeinsame Sprache](docs/FAMILY.md) (englisch).
 
 > **Was meinst du?** Eine App über allen drei Wächtern, mit einer Liste „Jetzt tun“ fürs ganze Haus: Bisher ist das nur eine Idee. Sieh dir die Vorschau an und sag mir mit einem Klick, ob du sie nutzen würdest: [stasiak.net](https://www.stasiak.net/de.html#hauswaechter). Sie würde einen kleinen Betrag kosten, die drei Wächter bleiben kostenlos.

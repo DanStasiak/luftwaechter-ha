@@ -58,6 +58,11 @@ with sync_playwright() as p:
     assert pg.evaluate("getComputedStyle(el.shadowRoot.querySelector('header')).position") == "sticky"
     assert "Fine dust: 131" in txt() and "Updated: 2 min ago" in txt() and "–" not in pg.evaluate("el.shadowRoot.querySelector('.out small').textContent")
     pg.screenshot(path=str(out / "overview.png"))
+    # the bar all guardians share: only installed ones, a face each, one language for all
+    assert pg.evaluate("[...el.shadowRoot.querySelectorAll('.fam nav a')].map(a=>a.dataset.v)") == ["luftwaechter"]
+    pg.evaluate("() => { el._bar.hass = {...el._hass, panels: {wasserwaechter: {}}, states: {'binary_sensor.z': {entity_id: 'binary_sensor.z', state: 'on', attributes: {guardian: 'wasserwaechter', level: 'poor'}}}}; el._bar.draw(); }")
+    assert pg.evaluate("[...el.shadowRoot.querySelectorAll('.fam nav a')].map(a=>a.className)") == ["lv-poor", "lv-poor"]
+    pg.evaluate("() => { el._bar.hass = el._hass; el._bar.draw(); }")
     clk("#size"); assert "19px" in pg.evaluate("el.shadowRoot.querySelector('style').textContent"); clk("#size"); clk("#size")   # back to 16px
     pg.evaluate("el._hass.states['sensor.luftwaechter_house'].attributes.updated = Math.floor(Date.now()/1000) - 1500; el._sig=''; el.hass = el._hass")
     assert "may be outdated" in pg.evaluate("el.shadowRoot.querySelector('#stale').textContent") and not pg.evaluate("el.shadowRoot.querySelector('#stale').hidden")
@@ -182,7 +187,7 @@ with sync_playwright() as p:
     # help: shortcut table and the ? key; tab title; swipe between rooms; C copies the house summary
     pg.keyboard.press("?"); assert pg.evaluate("el._help") is True and "Keyboard shortcuts" in txt() and pg.evaluate("el.shadowRoot.querySelectorAll('.keys kbd').length") >= 10
     pg.keyboard.press("Escape"); assert pg.evaluate("el._help") is False
-    assert pg.evaluate("el.shadowRoot.querySelector('.sum .score').textContent").strip() == "🌿 Today: good air 87 % of the time · 7 days: 91 %"
+    assert pg.evaluate("el.shadowRoot.querySelector('.sum .score').textContent").strip() == "Today: good air 87 % of the time · 7 days: 91 %"
     assert pg.evaluate("el._scoreText({today: null, week: 50}, UI.en)") == "" and "Heute" in pg.evaluate("el._scoreText({today: 90, week: null}, UI.de)")
     assert "rooms have good air" in pg.evaluate("el.shadowRoot.querySelector('.goodof').textContent") and "·" in pg.evaluate("el.shadowRoot.querySelector('.tile').title")
     assert pg.evaluate("el.shadowRoot.querySelector('[aria-live=polite]') !== null") and pg.evaluate("el.shadowRoot.querySelector('#print') !== null")
@@ -198,13 +203,14 @@ with sync_playwright() as p:
     assert pg.evaluate("el._pins.length") == 0 and "Jetzt tun" not in txt() and pg.evaluate("el._lang()") == "en"
     assert "Luftwächter" in pg.evaluate("document.title")
     assert pg.evaluate("document.title")[0] in "🙂😐😷", "the tab title starts with the face of the house level"
-    # mascot faces: the markup points at the mascot image (halo variant on dark themes); without a server for it (as here) the emoji
+    # mascot faces: the markup points at the mascot image; without a server for it (as here) the emoji
     # fallback shows; G switches to the emoji on purpose and back; the reset restores the default
-    assert 'src="/luftwaechter_static/mascot/poor.png"' in pg.evaluate("el._mascot('poor')") and "good.png" in pg.evaluate("el._mascot('good')")
-    assert 'mascot/unknown.png' in pg.evaluate("el._mascot('weird')")
-    pg.evaluate("el._hass.themes = { darkMode: true }"); assert "fair-dark.png" in pg.evaluate("el._mascot('fair')"); pg.evaluate("delete el._hass.themes")
+    assert 'src="/luftwaechter_static/mascot/poor.svg"' in pg.evaluate("el._mascot('poor')") and "good.svg" in pg.evaluate("el._mascot('good')")
+    assert 'mascot/unknown.svg' in pg.evaluate("el._mascot('weird')")
+    # dark mode of Home Assistant switches the shared colours
+    pg.evaluate("el._bar.hass = {...el._hass, themes: { darkMode: true }}"); assert pg.evaluate("el.classList.contains('dark')"); pg.evaluate("el._bar.hass = el._hass"); assert not pg.evaluate("el.classList.contains('dark')")
     # the browser reports a missing image a moment later, so wait for the fallback
-    pg.wait_for_function("el.shadowRoot.querySelector('.sumhead .mascot.emo')?.textContent === '😷'", timeout=5000)
+    pg.wait_for_function("el.shadowRoot.querySelector('.band .mascot.emo')?.textContent === '😷'", timeout=5000)
     pg.keyboard.press("g"); assert pg.evaluate("el._emoji") is True and "emo" in pg.evaluate("el._mascot('good')")
     pg.keyboard.press("g"); assert pg.evaluate("el._emoji") is False
     pg.evaluate("() => { el._emoji = true; el.shadowRoot.querySelector('#reset').click(); }"); assert pg.evaluate("el._emoji") is False
@@ -255,7 +261,7 @@ with sync_playwright() as p:
       el.panel = {config: {version: "0.26.0"}}; window.info = []; el.addEventListener("hass-more-info", (e) => window.info.push(e.detail.entityId)); el._sel = null; el.hass = h; }""")
     assert "Luftwächter 9.0.0 is ready." in txt()
     clk("#upnow"); pg.wait_for_timeout(50); assert ["update", "install"] in pg.evaluate("window.calls")
-    pg.evaluate("el._help = true; el._render()"); assert pg.evaluate("el.shadowRoot.querySelectorAll('.how').length") == 9 and pg.evaluate("el.shadowRoot.querySelectorAll('.hfaces > span').length") == 4
+    pg.evaluate("el._help = true; el._render()"); assert pg.evaluate("el.shadowRoot.querySelectorAll('.how').length") == 10 and pg.evaluate("el.shadowRoot.querySelectorAll('.hfaces > span').length") == 4
     clk(".how summary"); pg.wait_for_timeout(60); pg.evaluate("el._render()"); assert pg.evaluate("el.shadowRoot.querySelectorAll('.how[open]').length") == 1
     pg.keyboard.press("Tab"); assert pg.evaluate("el.shadowRoot.activeElement !== null")
     pg.screenshot(path=str(out / "help_how.png"))

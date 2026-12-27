@@ -37,7 +37,7 @@ Questions? See [SUPPORT.md](SUPPORT.md).
 - **Own window:** More → *Open in its own window* gives you Luftwächter on the desktop without the Home Assistant sidebar.
 - **Tap a reading** to open its history in Home Assistant.
 - **Browser alerts (opt-in):** More → *Browser alerts* shows a notification when a room turns poor while the tab is in the background.
-- **Your own language and a reset:** More → *Language* overrides the profile language for this browser; *Reset view settings* clears pins, sort, size and the rest.
+- **Your own language and a reset:** EN or DE in the bar at the top overrides the profile language for this browser, in all guardians; *Reset view settings* clears pins, sort, size and the rest.
 - **Screen-reader friendly:** level changes are announced politely, tiles have tooltips with the full advice, everything works by keyboard.
 - **Do-now overview**: which rooms need attention, worst first, with a coloured dot per reading on every tile.
 - **Room view**: status badge, "what stands out" with the limits, gauge bars, 24 h / 6 h / 7 day history charts with hover readout.
@@ -47,7 +47,7 @@ Questions? See [SUPPORT.md](SUPPORT.md).
 - **Made for shared screens**: text size switch for wall tablets, remembers your last room, arrow keys, stale-data warning.
 - **Readings at a glance**: every tile lists all four readings, and a CO₂ ranking compares the rooms.
 - **Better charts**: axis labels, a marker for the latest value, and a CSV download of the shown history.
-- **Light and dark**: follows your Home Assistant theme.
+- **Light and dark**: follows Home Assistant.
 - **Hide areas** you do not want in the panel (garage, cellar).
 - **Your limits**: adjust the CO₂ and fine dust limits in the integration options.
 - **Trends and events**: rising/falling arrows, and an event whenever a room changes level, for your own automations.
@@ -359,13 +359,17 @@ English and German, chosen per user from the profile language.
 ## Troubleshooting
 - **No rooms in the panel**: the sensors must belong to an area (directly or through their device) and be CO₂ or PM2.5 sensors.
 - **A room is red but CO₂ is fine**: another reading is poor, usually fine dust. The tile names it.
-- **Panel text in the wrong language**: the panel uses your *profile* language (Profile → Language), not the system language. Update to 0.3.1 or later.
+- **Panel text in the wrong language**: tap EN or DE in the bar at the top. Until you choose, the panel uses your *profile* language (Profile → Language), not the system language. Update to 0.3.1 or later.
 - **Panel looks old after an update**: restart Home Assistant, then hard-refresh the browser (Ctrl+Shift+R) or reopen the app (see Update).
 - **Can't find HACS**: in Home Assistant 2026.11 and newer it is the Marketplace under Settings.
 - **Too many devices listed**: give only the wanted ones the label `airguard`.
 - **History chart is empty**: the sensors need recorder history; recorder-excluded sensors have none.
 
 ## With the other guardians
+<p align="center"><img src="https://raw.githubusercontent.com/DanStasiak/luftwaechter-ha/main/docs/family.webp" width="720" alt="The three guardians side by side"></p>
+
+**One bar for all.** If more than one guardian is installed, the bar at the top takes you from one to the next. The small faces show how things stand there, and an orange or red dot means: have a look. The language you pick there counts for all of them in this browser.
+
 [Blattwächter](https://github.com/DanStasiak/blattwaechter) looks after plants, [Wasserwächter](https://github.com/DanStasiak/wasserwaechter) after watering. Each works alone. While a harvest dries, Blattwächter 0.5 reads the humidity and the advice of the room from here. In a room with plants the airing advice gets shorter below 10 °C outside, and humid air is explained if plants were just watered. How they talk to each other: [the common language](docs/FAMILY.md).
 
 > **What do you think?** One app above all three guardians, with one “Do now” list for the whole house: so far only an idea. Look at the preview and tell me with one click if you would use it: [stasiak.net](https://www.stasiak.net/#hauswaechter). It would cost a small amount; the three guardians stay free.

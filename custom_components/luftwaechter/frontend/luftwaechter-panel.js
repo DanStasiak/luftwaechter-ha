@@ -1,19 +1,133 @@
 /* Luftwächter panel: vanilla web component, no build step, no external requests. */
+/* family:start - the look and the bar that Blattwächter, Wasserwächter and Luftwächter share.
+   This block is the same in all three apps, so that each one works alone. */
+const FAM = (() => {
+  const APPS = [["blattwaechter", "Blattwächter"], ["wasserwaechter", "Wasserwächter"], ["luftwaechter", "Luftwächter"]];
+  const TX = {
+    bar: ["The guardians", "Die Wächter"], help: ["Help", "Hilfe"], menu: ["Menu", "Menü"], lang: ["Language", "Sprache"],
+    good: ["All is well", "Alles gut"], fair: ["Keep an eye on it", "Im Auge behalten"], poor: ["Needs you now", "Braucht dich jetzt"], unknown: ["No reading", "Kein Messwert"], neutral: ["Nothing to judge yet", "Noch nichts zu beurteilen"],
+    own: ["Open in its own window", "In eigenem Fenster öffnen"], src: ["Source code", "Quellcode"], coffee: ["Buy me a coffee", "Spendier mir einen Kaffee"], paypal: ["Support via PayPal", "Mit PayPal unterstützen"],
+    using: ["You are using {a}.", "Du nutzt {a}."], ai: ["Written by AI. It only advises and can be wrong.", "Von KI geschrieben. Sie rät nur und kann sich irren."],
+    howQ: ["Switch between the guardians", "Zwischen den Wächtern wechseln"],
+    how: [["The bar at the top shows every guardian that is installed. Tap one to open it.", "The small faces show how things stand there. An orange or red dot means: have a look.", "The language you pick in the bar counts for all guardians in this browser. Light and dark follow Home Assistant."], ["Die Leiste oben zeigt jeden Wächter, der installiert ist. Tippe auf einen, um ihn zu öffnen.", "Die kleinen Gesichter zeigen, wie es dort steht. Ein oranger oder roter Punkt heißt: Schau mal nach.", "Die Sprache, die du in der Leiste wählst, gilt für alle Wächter in diesem Browser. Hell und dunkel folgt Home Assistant."]],
+  };
+  const REPO = { blattwaechter: "blattwaechter", wasserwaechter: "wasserwaechter", luftwaechter: "luftwaechter-ha" };
+  const RANK = { neutral: 0, unknown: 0, good: 1, fair: 2, poor: 3 };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private window */ } };
+  /* One language for all guardians: the choice in the bar, else the old choice of this app, else Home Assistant. */
+  const lang = (hass, old) => { for (const v of [get("waechter-lang"), old && get(old)]) if (v === "de" || v === "en") return v; return /^de/.test(hass?.language || "") ? "de" : "en"; };
+  const tx = (k, l) => TX[k][l === "de" ? 1 : 0];
+  const own = () => new URLSearchParams(location.search).has("window");
+  const face = (app, lv) => `/${app}_static/mascot/${RANK[lv] == null ? "unknown" : lv}.svg`;
+  /* How things stand in each app, from the entities described in docs/FAMILY.md. */
+  function levels(states) {
+    const out = {}, up = (a, v) => { if (!(a in out) || RANK[v] > RANK[out[a]]) out[a] = v; };
+    for (const s of Object.values(states || {})) {
+      const a = s.attributes; if (!a) continue;
+      if (a.guardian === "wasserwaechter") up("wasserwaechter", RANK[a.level] ? a.level : "good");
+      else if (a.guardian === "luftwaechter") up("luftwaechter", RANK[s.state] ? s.state : "unknown");
+      else if (a.guardian === "blattwaechter") up("blattwaechter", s.state === "on" ? ((a.reasons || []).some((r) => r === "health_poor" || r === "soil_dry") ? "poor" : "fair") : "good");
+      else if (a.planting && "judged_on" in a && RANK[s.state]) up("blattwaechter", s.state);
+    }
+    return out;
+  }
+  function open(path) { history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); }
+  function fonts(app) {
+    if (typeof FontFace === "undefined" || !document.fonts || document.fonts.waechter) return; document.fonts.waechter = true;
+    const L = "U+0000-00FF, U+2000-206F, U+20AC, U+2080-2089, U+2122", X = "U+0100-02BA, U+1E00-1EFF";
+    for (const [n, f, w] of [["Figtree", "figtree", "300 900"], ["Gabarito", "gabarito", "400 900"]])
+      for (const [p, r] of [["latin", L], ["latin-ext", X]]) document.fonts.add(new FontFace(n, `url(/${app}_static/fonts/${f}-${p}.woff2) format("woff2")`, { weight: w, unicodeRange: r, display: "swap" }));
+  }
+  /* The bar. opt: help(), lang(v), old (key of the old language choice). It redraws itself only when something changed. */
+  class Bar {
+    constructor(host, app, opt) {
+      this.host = host; this.app = app; this.opt = opt; this.at = 0; fonts(app);
+      this.el = document.createElement("header"); this.el.className = "fam";
+      host.shadowRoot.addEventListener("click", (e) => { if (e.target.closest?.("[data-foot]")) opt.help(); });
+      this.el.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-f]"); if (!b) return; const f = b.dataset.f;
+        if (f === "menu") host.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }));
+        else if (f === "help") opt.help();
+        else if (f === "lang") { set("waechter-lang", b.dataset.v); opt.lang(b.dataset.v); this.draw(true); }
+        else if (f === "go" && !(e.ctrlKey || e.metaKey || e.shiftKey || e.button)) { e.preventDefault(); if (b.dataset.v !== app) open(b.getAttribute("href")); else window.scrollTo({ top: 0, behavior: "smooth" }); }
+      });
+    }
+    set hass(h) { this._hass = h; this.host.dataset.app = this.app; this.host.classList.toggle("dark", Boolean(h.themes?.darkMode)); if (Date.now() - this.at > 2000) this.draw(); }
+    level(v) { if (this.mine !== v) { this.mine = v; this.draw(); } }
+    draw(force) {
+      const h = this._hass; if (!h) return; this.at = Date.now();
+      const l = lang(h, this.opt.old), lv = levels(h.states); if (this.mine) lv[this.app] = this.mine;
+      const on = APPS.filter(([a]) => a === this.app || h.panels?.[a]), key = JSON.stringify([l, lv, on.map((x) => x[0]), own()]);
+      if (!force && key === this.key) return; this.key = key; this.host.lang = l;
+      this.el.innerHTML = `<div class="fin">${own() ? "" : `<button class="fb fmenu" id="side" data-f="menu" aria-label="${esc(tx("menu", l))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`}
+        <nav aria-label="${esc(tx("bar", l))}">${on.map(([a, n]) => { const v = lv[a] || "neutral"; return `<a href="/${a}${own() ? "?window" : ""}" data-f="go" data-v="${a}" class="lv-${v}" ${a === this.app ? 'aria-current="page"' : ""} aria-label="${n}: ${esc(tx(v, l))}" title="${n}: ${esc(tx(v, l))}"><span class="ff"><img src="${face(a, v)}" alt="" width="28" height="38"></span><span class="fn">${n}</span></a>`; }).join("")}</nav>
+        <div class="fseg" role="group" aria-label="${esc(tx("lang", l))}">${["en", "de"].map((v) => `<button data-f="lang" data-v="${v}" lang="${v}" aria-pressed="${v === l}" aria-label="${v === "en" ? "English" : "Deutsch"}">${v.toUpperCase()}</button>`).join("")}</div>
+        <button class="fb" id="help" data-f="help" aria-label="${esc(tx("help", l))}" title="${esc(tx("help", l))}">?</button></div>`;
+    }
+  }
+  const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`;
+  /* The same last line on every page. */
+  const foot = (app, l, version, extra = "") => `<footer class="ffoot">${extra}<button class="linkb" data-foot="help">${esc(tx("help", l))}</button>${link("https://github.com/DanStasiak/" + REPO[app], tx("src", l))}${link("https://buymeacoffee.com/dstasiak", tx("coffee", l))}${link("https://paypal.biz/DanStasiak", tx("paypal", l))}<span>${APPS.find((x) => x[0] === app)[1]} ${esc(version || "")}</span></footer>`;
+  /* Colours: one recipe, one colour per guardian. The action colour and the status colours are the same everywhere. */
+  const tokens = `:host{--display:"Gabarito","Avenir Next","Segoe UI",sans-serif;--body:"Figtree","Segoe UI",system-ui,sans-serif;--act:#BF3F0B;--actink:#fff;--good:#3B7A1C;--fair:#D99400;--poor:#D03B3B;--unk:#7A8594;--fairt:#985700;--poort:#B5302F;--goodt:#3B7A1C;--bg:#fff;--surface:#fff;--lift:0 1px 2px rgba(16,30,40,.06),0 10px 28px -12px rgba(16,30,40,.22)}
+:host(.dark){--act:#FF9C66;--actink:#10281B;--good:#7DBB45;--fair:#E0A93B;--poor:#E06060;--unk:#8C97A4;--fairt:#F0B45A;--poort:#F08C86;--goodt:#A9DB62;--lift:0 1px 2px rgba(0,0,0,.3),0 12px 30px -14px rgba(0,0,0,.7);color-scheme:dark}
+:host([data-app=blattwaechter]){--band:#0F3D27;--hi:#D4F07A;--soft:#BCD3BF;--tint:#EFF6DF;--line:#D5E1C6;--ink:#10281B;--muted:#526659}
+:host([data-app=wasserwaechter]){--band:#0E3B5E;--hi:#9BDCFF;--soft:#B9D2E4;--tint:#E8F2FA;--line:#CBDDEA;--ink:#0F2535;--muted:#4F6475;--main:#1F87C9}
+:host([data-app=luftwaechter]){--band:#38346B;--hi:#D9D0FF;--soft:#C8C5E6;--tint:#F0EEFB;--line:#D9D5EE;--ink:#1E1B3A;--muted:#5B5779;--main:#6250D6}
+:host(.dark[data-app=blattwaechter]){--band:#0F3423;--bg:#0A1810;--surface:#11251A;--ink:#EAF4E3;--muted:#A3B8A7;--line:#2A4733;--tint:#1A3525}
+:host(.dark[data-app=wasserwaechter]){--band:#0D3250;--bg:#081520;--surface:#0F2333;--ink:#E5F0F8;--muted:#9FB6C7;--line:#27455C;--tint:#183449;--main:#4BA9E6}
+:host(.dark[data-app=luftwaechter]){--band:#2C2958;--bg:#100F1F;--surface:#1A1931;--ink:#ECEAF8;--muted:#ABA7C9;--line:#3B3862;--tint:#29264C;--main:#9A8DF0}
+.fam{position:sticky;top:0;z-index:8;background:var(--band);color:#F6FAF2;font:500 16px/1.3 var(--body);padding:calc(env(safe-area-inset-top,0px) + 6px) max(20px,env(safe-area-inset-right,0px)) 6px max(20px,env(safe-area-inset-left,0px));margin:0;display:block}
+.fam .fin{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:8px}.fam nav{display:flex;gap:4px;flex:1;min-width:0}
+.fam a{display:flex;align-items:center;gap:8px;min-height:46px;padding:3px 14px 3px 8px;border-radius:14px;color:inherit;text-decoration:none;font:700 16px var(--display)}.fam a:hover{background:rgba(255,255,255,.08)}.fam a[aria-current]{background:rgba(255,255,255,.17)}
+.fam .ff{position:relative;display:block;width:28px;height:38px;flex:none}.fam .ff img{width:28px;height:38px;object-fit:contain;display:block}.fam .lv-fair .ff::after,.fam .lv-poor .ff::after{content:"";position:absolute;right:-4px;top:0;width:10px;height:10px;border-radius:50%;border:2px solid var(--band);background:#F2B233}.fam .lv-poor .ff::after{background:#FF6B5E}
+.fam button{font:700 14.7px var(--display);color:inherit;border:0;cursor:pointer;background:none}.fam .fb{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);font-size:16.8px;flex:none;padding:0;display:grid;place-items:center}.fam .fb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.fam .fmenu{display:none;background:none}:host(.narrow) .fam .fmenu{display:grid}
+.fam .fseg{display:flex;border-radius:22px;background:rgba(255,255,255,.12);padding:3px;flex:none}.fam .fseg button{min-width:38px;min-height:38px;border-radius:19px;padding:0 8px}.fam .fseg [aria-pressed=true]{background:var(--hi);color:#10281B}
+.fam :focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+@media(max-width:700px){.fam{padding-inline:max(8px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px))}.fam .fin{gap:3px}.fam a{padding-inline:6px;gap:6px;font-size:15px}.fam .fb{width:40px;height:44px;border-radius:22px}.fam a:not([aria-current]) .fn{display:none}.fam nav{gap:2px}.fam .fseg button{min-width:40px}.fam .fseg [aria-pressed=true]{display:none}}
+@media(max-width:384px){.fam .fn{display:none}}
+@media print{.fam{display:none}}`;
+  /* Header, cards, buttons, windows: the parts Wasserwächter and Luftwächter draw in the style of Blattwächter. */
+  const parts = `:host{display:block;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);--primary-background-color:var(--bg);--primary-text-color:var(--ink);--card-background-color:var(--surface);--secondary-background-color:var(--tint);--divider-color:var(--line);--primary-color:var(--main)}
+:host(.own){position:fixed;inset:0;z-index:9;overflow:auto}*{box-sizing:border-box}[hidden]{display:none!important}button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--main);outline-offset:3px}.band :focus-visible{outline-color:var(--hi)}
+.band{background:var(--band);color:#F6FAF2;padding:18px max(20px,env(safe-area-inset-right,0px)) 26px max(20px,env(safe-area-inset-left,0px))}.bin{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:16px 20px}.band .face{width:84px;height:110px;flex:none;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}.band .ti{flex:1 1 260px;min-width:0}
+.band h1{font:800 clamp(32px,5vw,49.6px)/1 var(--display);margin:0;overflow-wrap:anywhere}.band .tagl{font-size:17.6px;font-weight:500;color:var(--hi);margin:6px 0 0}.band .sub{font-size:14.7px;color:var(--soft);margin:5px 0 0}.band.slim .face{width:62px;height:82px}.band.slim h1{font-size:clamp(25.6px,4vw,36.8px)}
+.tally{display:flex;flex-wrap:wrap;gap:8px;margin:0}.tally div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 16px;min-width:104px}.tally dt{font-size:13.1px;color:var(--soft)}.tally dd{margin:0;font:800 27.2px/1.1 var(--display);font-variant-numeric:tabular-nums;text-align:left}.tally dd small{font:600 13.6px var(--body);margin-left:4px;opacity:.85}.tally div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.wrap{max-width:1220px;margin:0 auto;padding:22px max(20px,env(safe-area-inset-right,0px)) 48px max(20px,env(safe-area-inset-left,0px))}
+.wrap h2,.wrap h3,.dlg h2,.dlg h3,dialog h2,dialog h3{font-family:var(--display);font-weight:700;color:var(--ink);opacity:1}
+.fbtn{border:0;border-radius:999px;min-height:44px;padding:8px 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px;background:none;color:var(--act);box-shadow:inset 0 0 0 1.5px var(--act);white-space:nowrap}
+.fupd{background:var(--band);padding:0 20px}.fupd:empty{display:none}.fupd>*{max-width:1180px;margin:0 auto}.ubar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--hi);color:#10281B;border-radius:14px;padding:10px 16px;font-weight:600}.ubar a{color:inherit}.ubar button{border:0;border-radius:999px;min-height:40px;padding:6px 18px;background:#10281B;color:#fff;font-weight:700;margin-left:auto}
+.ffoot{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;border-top:1px solid var(--line);margin-top:28px;padding-top:16px;font-size:14.4px;color:var(--muted)}.ffoot a{color:inherit}.linkb{border:0;background:none;padding:0;min-height:36px;color:var(--act);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sico{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}.sico.good{color:var(--goodt)}.sico.fair{color:var(--fairt)}.sico.poor{color:var(--poort)}
+.tagl .fbad{margin-right:8px;vertical-align:2px}.fbad{display:inline-block;border-radius:999px;padding:3px 12px;font-size:13.1px;font-weight:700;color:#fff;white-space:nowrap}.fbad.b-good{background:#2F6E1B}.fbad.b-fair{background:#8F5600}.fbad.b-poor{background:#B5302F}.fbad.b-unknown,.fbad.b-neutral{background:#5E6A75}
+@media(max-width:640px){.band{padding-top:12px;padding-bottom:20px}.bin{align-items:flex-start;gap:14px 16px}.band .face{width:64px;height:84px}.band.slim .face{width:52px;height:68px}.band h1{font-size:32px}.band .ti{flex-basis:200px}.tally{width:100%}.tally div{flex:1 1 0;min-width:0;padding:9px 11px}.tally dd{font-size:22.4px}.wrap,.band{padding-left:16px;padding-right:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}`;
+  const I = (d, c = "") => `<svg class="sico ${c}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const icon = {
+    good: I('<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.8"/>', "good"), fair: I('<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17.3v.1"/>', "fair"), poor: I('<path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z"/><path d="M12 7.5v5.2M12 16.3v.1"/>', "poor"), unknown: I('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.6c-.7.3-1 .8-1 1.6M12 16.6v.1"/>'),
+    bell: I('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>'), window: I('<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M4 12h16"/>'), lock: I('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), clock: I('<circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/>'), drop: I('<path d="M12 3c4 5 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2-6 6-11z"/>'), leaf: I('<path d="M5 19C4 10 10 5 20 4c0 10-5 16-13 14M5 21c1-5 4-8 8-10"/>'),
+  };
+  return { Bar, lang, levels, open, own, face, foot, tokens, parts, icon, tx, esc, set, TX, rank: RANK };
+})();
+/* family:end */
+
 const UI = {
   de: { title: "Luftwächter", outside: "Draußen", values: "Messwerte", devices: "Geräte", problems: "Was auffällt", history: "Verlauf (24 h)",
     co2: "CO₂", pm25: "Feinstaub", temperature: "Temperatur", humidity: "Luftfeuchte",
     good: "Gut", fair: "Mittel", poor: "Schlecht", unknown: "Unbekannt",
     none: "Noch keine Räume gefunden. Weise Sensoren (CO₂ oder Feinstaub) einem Bereich zu.",
-    wind: "Wind", back: "Zurück", limits: "Grenzen", help: "Hilfe", close: "Schließen", sortWorst: "Schlechteste zuerst", sortName: "A–Z",
+    wind: "Wind", back: "Alle Räume", limits: "Grenzen", help: "Hilfe", close: "Schließen", sortWorst: "Schlechteste zuerst", sortName: "A–Z",
     updated: "Stand", ago: "vor {n} min", now: "gerade eben", prev: "Vorheriger Raum", next: "Nächster Raum",
     loading: "Lade Verlauf …", nohist: "Kein Verlauf verfügbar", now_: "jetzt", h24: "vor 24 h", min: "min", max: "max",
     on: "an", off: "aus", open: "offen", closed: "zu", opening: "öffnet", closing: "schließt", heating: "heizt", idle: "ruht",
     cover_open: "Auf", cover_stop: "Stopp", cover_close: "Zu", allgood: "Alle Werte im grünen Bereich.",
     isPoor: "ist schlecht", isFair: "ist mittel", tooHigh: "zu hoch", tooLow: "zu niedrig", limit: "Grenze",
-    attention: "Jetzt tun", nothing: "Nichts zu tun, alles in Ordnung.", rooms_n: "{a} von {n} Räumen brauchen Aufmerksamkeit", stale: "Die Daten sind möglicherweise veraltet (letztes Update vor {n} min).", silent: "Sensor meldet nichts mehr: {r}", mold: "Schimmelgefahr (hohe Luftfeuchte): {r}", avg: "Ø {c} ppm · {t} °C · {h} %", score: "Heute: {p} % der Zeit gute Luft", score7: "7 Tage: {p} %", kAlerts: "Browser-Hinweise an / aus", kCb: "Farbenblind-Modus", kSize: "Textgröße", kCsv: "Verlauf als CSV speichern", kLang: "Sprache wechseln", kEnds: "Erster / letzter Raum",
-    helpMain: "Hilfe", howTitle: "Wie geht das …", faceNote: "Das Gesicht zeigt den schlechtesten Raum.", nowV: "jetzt {v}", hGuide: "Ganze Anleitung", hNews: "Was ist neu", hBug: "Problem melden", win: "In eigenem Fenster öffnen", askAi: "KI fragen", aiBusy: "Die KI liest die Werte …", aiFail: "Die KI hat nicht geantwortet. Der Grund steht im Protokoll von Home Assistant.", aiBy: "Antwort deiner KI. Sie kann sich irren.", aiTip: "Nächster Schritt", tapVal: "Tippen für den Verlauf in Home Assistant", upReady: "Luftwächter {v} ist da.", upNew: "Was ist neu", upNow: "Jetzt aktualisieren", upBusy: "Wird aktualisiert …", upFail: "Das hat nicht geklappt. Öffne die Einstellungen von Home Assistant und aktualisiere dort.", upRestart: "Luftwächter {v} ist installiert. Starte Home Assistant neu, um es zu nutzen.", upDo: "Home Assistant neu starten", upSure: "Noch einmal tippen: Home Assistant neu starten", faceMascot: "Gesichter: Maskottchen", faceEmoji: "Gesichter: Emoji", kFace: "Maskottchen oder Emoji",
+    attention: "Jetzt tun", nothing: "Nichts zu tun, alles in Ordnung.", rooms_n: "{a} von {n} Räumen brauchen Aufmerksamkeit", stale: "Die Daten sind möglicherweise veraltet (letztes Update vor {n} min).", silent: "Sensor meldet nichts mehr: {r}", moldR: "Schimmelgefahr (hohe Luftfeuchte): {r}", avg: "Ø {c} ppm · {t} °C · {h} %", score: "Heute: {p} % der Zeit gute Luft", score7: "7 Tage: {p} %", kAlerts: "Browser-Hinweise an / aus", kCb: "Farbenblind-Modus", kSize: "Textgröße", kCsv: "Verlauf als CSV speichern", kLang: "Sprache wechseln", kEnds: "Erster / letzter Raum",
+    helpMain: "Hilfe", howTitle: "Wie geht das …", faceNote: "Das Gesicht zeigt den schlechtesten Raum.", nowV: "jetzt {v}", hGuide: "Ganze Anleitung", hNews: "Was ist neu", hBug: "Problem melden", win: "In eigenem Fenster öffnen", askAi: "KI fragen", aiBusy: "Die KI liest die Werte …", aiFail: "Die KI hat nicht geantwortet. Der Grund steht im Protokoll von Home Assistant.", aiBy: "Von KI geschrieben. Sie rät nur und kann sich irren.", aiTip: "Nächster Schritt", tapVal: "Tippen für den Verlauf in Home Assistant", upReady: "Luftwächter {v} ist da.", upNew: "Was ist neu", upNow: "Jetzt aktualisieren", upBusy: "Wird aktualisiert …", upFail: "Das hat nicht geklappt. Öffne die Einstellungen von Home Assistant und aktualisiere dort.", upRestart: "Luftwächter {v} ist installiert. Starte Home Assistant neu, um es zu nutzen.", upDo: "Home Assistant neu starten", upSure: "Noch einmal tippen: Home Assistant neu starten", faceMascot: "Gesichter: Maskottchen", faceEmoji: "Gesichter: Emoji", kFace: "Maskottchen oder Emoji",
     alerts: "Browser-Hinweise", alertsOn: "Browser-Hinweise: an", alertsDenied: "Browser-Hinweise sind im Browser blockiert", alertBody: "{r}: {l}", kiosk: "Kiosk-Modus", side: "Menü von Home Assistant", kioskOff: "Kiosk-Modus beenden", langOpt: "Sprache", langAuto: "automatisch", resetView: "Ansicht zurücksetzen", goodOf: "{g} von {n} Räumen haben gute Luft", print: "Drucken / als PDF speichern", kTitle: "Tastenkürzel", kRoom: "Raum wechseln", kNum: "Raum Nr. 1–9 wählen", kRange: "Zeitraum des Verlaufs (6 h, 24 h, 7 T)", kBack: "Zurück", kSearch: "Suchen", kSort: "Sortieren", kPin: "Raum anheften", kOnly: "Nur Probleme", kList: "Listenansicht", kCopy: "Hausübersicht kopieren", kMenu: "Menü", kRot: "Räume durchschalten", kFs: "Vollbild", kHelp: "Hilfe", swiped: "Wischen wechselt den Raum", size: "Textgröße", onbTitle: "So kommen Räume ins Panel", onb1: "Weise CO₂-, Feinstaub-, Temperatur- oder Luftfeuchte-Sensoren einem Bereich zu (Einstellungen → Bereiche).", onb2: "Der Raum erscheint automatisch, sobald ein Sensor Werte liefert.", onb3: "Optional: Gib einem Fenstersensor die Geräteklasse „Fenster“, dann bekommst du Lüftungsempfehlungen.", noHouse: "Die Integration Luftwächter wurde nicht gefunden. Einstellungen → Geräte & Dienste → Integration hinzufügen → Luftwächter.", legend: "Punkte: CO₂ · Feinstaub · Temperatur · Luftfeuchte", avgT: "Ø im Haus", ventStart: "Lüftungs-Timer starten ({n} min)", ventRun: "Lüften läuft", ventDone: "Zeit ist um: Fenster jetzt schließen", ventStop: "Abbrechen", fs: "Vollbild", fsExit: "Vollbild beenden", copyAll: "Hausstatus kopieren", trendUp: "Steigend", trendDown: "Fallend", onlyProblems: "Nur Probleme", rank: "CO₂ im Vergleich", rotate: "Räume automatisch durchschalten", csv: "CSV", shortcuts: "Tastatur: ← → Raum wechseln · Esc zurück · / suchen · S sortieren · P anheften · O nur Probleme · V Listenansicht · M Menü · R durchschalten · F Vollbild · H Hilfe", search: "Raum suchen…", noMatch: "Kein Raum gefunden.", listView: "Listenansicht", tileView: "Kachelansicht", soundOn: "Signalton bei Ablauf: an", soundOff: "Signalton bei Ablauf: aus", copyLink: "Link kopieren", mold: "Schimmelgefahr", dew: "Taupunkt", more: "Mehr", refreshNow: "Jetzt aktualisieren", cbMode: "Farbenblind-Modus (Symbole)", sinceFor: "{l} seit {t}", sortCo2: "Höchstes CO₂ zuerst", pin: "Oben anheften", unpin: "Nicht mehr anheften", pinned: "Angeheftet", copy: "Status kopieren", copied: "Kopiert", r6h: "6 h", r24h: "24 h", r7d: "7 Tage", a6h: "vor 6 h", a24h: "vor 24 h", a7d: "vor 7 Tagen", dayU: "Tg", hourU: "h",
-    coffee: "☕ Gefällt dir Luftwächter? Spendiere dem Entwickler einen Kaffee (freiwillig)", helpTitle: "Was bedeuten die Messwerte?", causes: "Mögliche Ursachen", todo: "Was hilft",
+    coffee: "Spendier mir einen Kaffee", helpTitle: "Was bedeuten die Messwerte?", causes: "Mögliche Ursachen", todo: "Was hilft",
     hCo2: "CO₂ (Kohlendioxid) zeigt, wie verbraucht die Raumluft ist. Wir atmen es aus.",
     cCo2: "Viele Personen im Raum, Schlafen bei geschlossenem Fenster, kleine Räume, geschlossene Türen, Kerzen oder Gasflammen.",
     dCo2: "Stoßlüften: Fenster ganz öffnen, 5–10 Minuten.",
@@ -30,16 +144,16 @@ const UI = {
     co2: "CO₂", pm25: "Fine dust", temperature: "Temperature", humidity: "Humidity",
     good: "Good", fair: "Fair", poor: "Poor", unknown: "Unknown",
     none: "No rooms found yet. Assign CO₂ or fine dust sensors to an area.",
-    wind: "Wind", back: "Back", limits: "Limits", help: "Help", close: "Close", sortWorst: "Worst first", sortName: "A–Z",
+    wind: "Wind", back: "All rooms", limits: "Limits", help: "Help", close: "Close", sortWorst: "Worst first", sortName: "A–Z",
     updated: "Updated", ago: "{n} min ago", now: "just now", prev: "Previous room", next: "Next room",
     loading: "Loading history …", nohist: "No history available", now_: "now", h24: "24 h ago", min: "min", max: "max",
     on: "on", off: "off", open: "open", closed: "closed", opening: "opening", closing: "closing", heating: "heating", idle: "idle",
     cover_open: "Open", cover_stop: "Stop", cover_close: "Close", allgood: "All readings are in the green.",
     isPoor: "is poor", isFair: "is fair", tooHigh: "too high", tooLow: "too low", limit: "Limit",
-    attention: "Do now", nothing: "Nothing to do, all good.", rooms_n: "{a} of {n} rooms need attention", stale: "Data may be outdated (last update {n} min ago).", silent: "Sensor has gone quiet: {r}", mold: "Mold risk (high humidity): {r}", avg: "Avg {c} ppm · {t} °C · {h} %", score: "Today: good air {p} % of the time", score7: "7 days: {p} %", kAlerts: "Browser alerts on / off", kCb: "Colour-blind mode", kSize: "Text size", kCsv: "Save history as CSV", kLang: "Switch language", kEnds: "First / last room",
-    helpMain: "Help", howTitle: "How do I …", faceNote: "The face shows the worst room.", nowV: "now {v}", hGuide: "Full guide", hNews: "What is new", hBug: "Report a problem", win: "Open in its own window", askAi: "Ask the AI", aiBusy: "The AI is reading the values …", aiFail: "The AI did not answer. The reason is in the Home Assistant log.", aiBy: "Answer of your AI. It can be wrong.", aiTip: "Next step", tapVal: "Tap for the history in Home Assistant", upReady: "Luftwächter {v} is ready.", upNew: "What is new", upNow: "Update now", upBusy: "Updating …", upFail: "That did not work. Open Settings in Home Assistant and update there.", upRestart: "Luftwächter {v} is installed. Restart Home Assistant to use it.", upDo: "Restart Home Assistant", upSure: "Tap again: restart Home Assistant", faceMascot: "Faces: mascot", faceEmoji: "Faces: emoji", kFace: "Mascot or emoji faces",
+    attention: "Do now", nothing: "Nothing to do, all good.", rooms_n: "{a} of {n} rooms need attention", stale: "Data may be outdated (last update {n} min ago).", silent: "Sensor has gone quiet: {r}", moldR: "Mold risk (high humidity): {r}", avg: "Avg {c} ppm · {t} °C · {h} %", score: "Today: good air {p} % of the time", score7: "7 days: {p} %", kAlerts: "Browser alerts on / off", kCb: "Colour-blind mode", kSize: "Text size", kCsv: "Save history as CSV", kLang: "Switch language", kEnds: "First / last room",
+    helpMain: "Help", howTitle: "How do I …", faceNote: "The face shows the worst room.", nowV: "now {v}", hGuide: "Full guide", hNews: "What is new", hBug: "Report a problem", win: "Open in its own window", askAi: "Ask the AI", aiBusy: "The AI is reading the values …", aiFail: "The AI did not answer. The reason is in the Home Assistant log.", aiBy: "Written by AI. It only advises and can be wrong.", aiTip: "Next step", tapVal: "Tap for the history in Home Assistant", upReady: "Luftwächter {v} is ready.", upNew: "What is new", upNow: "Update now", upBusy: "Updating …", upFail: "That did not work. Open Settings in Home Assistant and update there.", upRestart: "Luftwächter {v} is installed. Restart Home Assistant to use it.", upDo: "Restart Home Assistant", upSure: "Tap again: restart Home Assistant", faceMascot: "Faces: mascot", faceEmoji: "Faces: emoji", kFace: "Mascot or emoji faces",
     alerts: "Browser alerts", alertsOn: "Browser alerts: on", alertsDenied: "Browser alerts are blocked in the browser", alertBody: "{r}: {l}", kiosk: "Kiosk mode", side: "Home Assistant menu", kioskOff: "Leave kiosk mode", langOpt: "Language", langAuto: "automatic", resetView: "Reset view settings", goodOf: "{g} of {n} rooms have good air", print: "Print / save as PDF", kTitle: "Keyboard shortcuts", kRoom: "Switch room", kNum: "Jump to room 1–9", kRange: "Chart range (6 h, 24 h, 7 d)", kBack: "Back", kSearch: "Search", kSort: "Sort", kPin: "Pin room", kOnly: "Only problems", kList: "List view", kCopy: "Copy house summary", kMenu: "Menu", kRot: "Rotate rooms", kFs: "Full screen", kHelp: "Help", swiped: "Swipe to change room", size: "Text size", onbTitle: "How rooms get into the panel", onb1: "Assign CO₂, fine dust, temperature or humidity sensors to an area (Settings → Areas).", onb2: "The room appears automatically as soon as a sensor reports values.", onb3: "Optional: give a window sensor the device class \"window\" to get ventilation advice.", noHouse: "The Luftwächter integration was not found. Settings → Devices & services → Add integration → Luftwächter.", legend: "Dots: CO₂ · fine dust · temperature · humidity", avgT: "House average", ventStart: "Start ventilation timer ({n} min)", ventRun: "Ventilating", ventDone: "Time is up: close the window now", ventStop: "Cancel", fs: "Full screen", fsExit: "Exit full screen", copyAll: "Copy house status", trendUp: "Rising", trendDown: "Falling", onlyProblems: "Only problems", rank: "CO₂ compared", rotate: "Rotate through rooms automatically", csv: "CSV", shortcuts: "Keyboard: ← → switch room · Esc back · / search · S sort · P pin · O only problems · V list view · M menu · R rotate · F full screen · H help", search: "Find a room…", noMatch: "No room found.", listView: "List view", tileView: "Tile view", soundOn: "Sound when time is up: on", soundOff: "Sound when time is up: off", copyLink: "Copy link", mold: "Mold risk", dew: "Dew point", more: "More", refreshNow: "Refresh now", cbMode: "Color-blind mode (symbols)", sinceFor: "{l} for {t}", sortCo2: "Highest CO₂ first", pin: "Pin to top", unpin: "Unpin", pinned: "Pinned", copy: "Copy status", copied: "Copied", r6h: "6 h", r24h: "24 h", r7d: "7 days", a6h: "6 h ago", a24h: "24 h ago", a7d: "7 days ago", dayU: "d", hourU: "h",
-    coffee: "☕ Like Luftwächter? Buy the developer a coffee (optional)", helpTitle: "What do the readings mean?", causes: "Possible causes", todo: "What helps",
+    coffee: "Buy me a coffee", helpTitle: "What do the readings mean?", causes: "Possible causes", todo: "What helps",
     hCo2: "CO₂ (carbon dioxide) shows how stale the room air is. We breathe it out.",
     cCo2: "Many people in the room, sleeping with the window closed, small rooms, closed doors, candles or gas flames.",
     dCo2: "Burst ventilation: open the window fully for 5–10 minutes.",
@@ -55,10 +169,12 @@ const UI = {
 };
 /* Help: questions with steps and the page in Home Assistant where it is done. */
 const HOW = {"en": [["Add a room or a sensor", ["Luftwächter finds rooms by itself: a room is an area in Home Assistant with a CO₂ or fine dust sensor.", "Open the sensor under Devices, tap the pencil and give it an area, for example Kitchen.", "The room appears here within a minute. Temperature, humidity and window sensors of the same area join in."], "/config/devices/dashboard", "Open devices"], ["Change which sensor is used", ["Every sensor of the area counts. Move a sensor to another area if it does not belong here.", "For an exact choice, give the wanted sensors and devices the label airguard. Then only those are used in that room."], "/config/devices/dashboard", "Open devices"], ["Hide a room", ["Tap Configure in the settings of Luftwächter and pick the room under Hide these areas."], "/config/integrations/integration/luftwaechter", "Open the settings"], ["Change the limits", ["Configure: set where CO₂ and fine dust stop being good and where they become poor, and from which humidity mold risk starts.", "Temperature and humidity use fixed comfort ranges."], "/config/integrations/integration/luftwaechter", "Open the settings"], ["Be told when to open or close a window", ["For a message on the phone or a speaker, import the blueprint for window reminders and make an automation from it. There you choose phone and speaker.", "When reminders may come, how long to wait and which windows never count is set under Configure."], "/config/blueprint/dashboard", "Open blueprints"], ["Use rain and outside temperature", ["Configure: pick your weather entity. If you have your own rain sensor or outdoor thermometer, pick those too. They are more exact than the forecast."], "/config/integrations/integration/luftwaechter", "Open the settings"], ["Ask the AI", ["Open a room and tap Ask the AI. It explains the readings and names one next step.", "No button? Then Home Assistant has no AI yet. Add one, for example OpenAI, Anthropic, Google or Ollama, and choose it under Settings, System, General, AI suggestions."], "/config/general", "Open general settings"], ["Get an alert in this browser", ["Open More and tap Browser alerts. It works while this page is open in the background."], "", ""], ["Change text size, language or colours", ["Open More. There you find text size, language, a colour-blind mode, a compact list and Reset view settings. All of it counts only for this browser."], "", ""]], "de": [["Einen Raum oder Sensor hinzufügen", ["Luftwächter findet Räume selbst: Ein Raum ist ein Bereich in Home Assistant mit einem CO₂- oder Feinstaubsensor.", "Öffne den Sensor unter Geräte, tippe auf den Stift und gib ihm einen Bereich, zum Beispiel Küche.", "Der Raum erscheint hier innerhalb einer Minute. Temperatur-, Feuchte- und Fenstersensoren desselben Bereichs kommen dazu."], "/config/devices/dashboard", "Geräte öffnen"], ["Einen anderen Sensor nehmen", ["Es zählt jeder Sensor des Bereichs. Gib einem Sensor einen anderen Bereich, wenn er nicht hierher gehört.", "Für eine genaue Auswahl gib den gewünschten Sensoren und Geräten das Label airguard. Dann werden in diesem Raum nur diese genutzt."], "/config/devices/dashboard", "Geräte öffnen"], ["Einen Raum ausblenden", ["Tippe in den Einstellungen von Luftwächter auf Konfigurieren und wähle den Raum unter Diese Bereiche ausblenden."], "/config/integrations/integration/luftwaechter", "Einstellungen öffnen"], ["Die Grenzen ändern", ["Konfigurieren: Stelle ein, ab wann CO₂ und Feinstaub nicht mehr gut und ab wann sie schlecht sind, und ab welcher Luftfeuchte Schimmelgefahr gilt.", "Temperatur und Luftfeuchte nutzen feste Komfortbereiche."], "/config/integrations/integration/luftwaechter", "Einstellungen öffnen"], ["Erinnert werden, ein Fenster zu öffnen oder zu schließen", ["Für eine Nachricht auf Handy oder Lautsprecher importiere den Blueprint für Fenster-Erinnerungen und mache daraus eine Automation. Dort wählst du Handy und Lautsprecher.", "Wann Erinnerungen kommen dürfen, wie lange gewartet wird und welche Fenster nie zählen, stellst du unter Konfigurieren ein."], "/config/blueprint/dashboard", "Blueprints öffnen"], ["Regen und Außentemperatur nutzen", ["Konfigurieren: Wähle deine Wetter-Entität. Hast du einen eigenen Regensensor oder ein Außenthermometer, wähle sie auch. Sie sind genauer als die Vorhersage."], "/config/integrations/integration/luftwaechter", "Einstellungen öffnen"], ["Die KI fragen", ["Öffne einen Raum und tippe auf KI fragen. Sie erklärt die Werte und nennt einen nächsten Schritt.", "Kein Knopf? Dann hat Home Assistant noch keine KI. Füge eine hinzu, zum Beispiel OpenAI, Anthropic, Google oder Ollama, und wähle sie unter Einstellungen, System, Allgemein, KI-Vorschläge."], "/config/general", "Allgemeine Einstellungen öffnen"], ["Einen Hinweis in diesem Browser bekommen", ["Öffne Mehr und tippe auf Browser-Hinweise. Das geht, solange diese Seite im Hintergrund offen ist."], "", ""], ["Schriftgröße, Sprache oder Farben ändern", ["Öffne Mehr. Dort findest du Schriftgröße, Sprache, einen Modus für Farbenblinde, eine kompakte Liste und Ansicht zurücksetzen. Alles gilt nur für diesen Browser."], "", ""]]};
-const ICON = { open: "🪟", close: "🔒", keep_open: "🪟", wait: "⏳", keep_closed: "✅", unknown: "❔" };
-const LVLICON = ["✅", "⚠️", "⛔"];
+const ICON = { open: FAM.icon.window, close: FAM.icon.lock, keep_open: FAM.icon.window, wait: FAM.icon.clock, keep_closed: FAM.icon.good, unknown: FAM.icon.unknown };
+const LVLICON = [FAM.icon.good, FAM.icon.fair, FAM.icon.poor];
 const LIM = { co2: "< 1000 / < 1500 ppm", pm25: "< 20 / < 50 µg/m³", temperature: "17–23 / 13–25 °C", humidity: "30–60 / 25–70 %" };
-const COL = ["#2e9e5b", "#e8a317", "#d9472b"], GREY = "#7a8594";
+const COL = ["var(--good)", "var(--fair)", "var(--poor)"], TCOL = ["var(--goodt)", "var(--fairt)", "var(--poort)"], GREY = "var(--unk)";
+const badge = (l) => (["good", "fair", "poor"].includes(l) ? l : "unknown");
+const EXTRA = { en: { settings: "Settings", tagl: "Good air in every room", s_good: "All rooms have good air.", s_fair: "One look is worth it.", s_poor: "Something needs you now.", s_unknown: "Nothing to judge yet." }, de: { settings: "Einstellungen", tagl: "Gute Luft in jedem Raum", s_good: "In allen Räumen ist die Luft gut.", s_fair: "Ein Blick lohnt sich.", s_poor: "Hier wirst du jetzt gebraucht.", s_unknown: "Noch nichts zu beurteilen." } };
 const KEYS = ["co2", "pm25", "temperature", "humidity"];
 const HELPKEY = { co2: ["hCo2", "cCo2", "dCo2"], pm25: ["hPm", "cPm", "dPm"], temperature: ["hT", "cT", "dT"], humidity: ["hH", "cH", "dH"] };
 /* gauge scales: [min, max, [[from, to, level]...]] */
@@ -81,6 +197,10 @@ class LuftwaechterPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
+    if (!store.get("waechter-lang") && store.get("lw_lang")) store.set("waechter-lang", store.get("lw_lang"));
+    this._box = document.createElement("div");
+    this._bar = new FAM.Bar(this, "luftwaechter", { help: () => { this._help = true; this._render(); this.shadowRoot.querySelector("#hclose")?.focus(); }, lang: () => this._render() });
+    this.shadowRoot.append(this._bar.el, this._box);
     this._hass = null;
     this._sig = "";
     this._sel = store.get("lw_room");
@@ -97,12 +217,12 @@ class LuftwaechterPanel extends HTMLElement {
     try { const v = JSON.parse(store.get("lw_vent") || "null"); this._vent = v && v.end > Date.now() - 600000 ? v : null; } catch (e) { this._vent = null; }
     this._rot = false; this._rotTimer = null; this._wl = null;
     this._onFs = () => { this._wakelock(); this._render(); };
-    this.shadowRoot.addEventListener("click", (ev) => { if (ev.target.id === "side") this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })); });
+    
     this.shadowRoot.addEventListener("pointerdown", (ev) => { if (this._menu && !ev.composedPath().some((n) => n.id === "menuwrap")) this._toggleMenu(false); if (this._rot && !ev.composedPath().some((n) => n.id === "rot")) this._rotStop(false); }, true);
     this._onKey = (ev) => this._key(ev);
   }
   connectedCallback() {
-    if (new URLSearchParams(location.search).has("window")) this.style.cssText = "position:fixed;inset:0;z-index:9;overflow:auto;display:block;background:var(--primary-background-color,#fff)";
+    if (new URLSearchParams(location.search).has("window")) this.classList.add("own"); else this.classList.remove("own");
     window.addEventListener("keydown", this._onKey);
     document.addEventListener("fullscreenchange", this._onFs);
     this._vtick = setInterval(() => this._ventTick(), 1000);
@@ -122,8 +242,6 @@ class LuftwaechterPanel extends HTMLElement {
     if (left <= 0 && !this._vent.done) { this._vent.done = true; store.set("lw_vent", JSON.stringify(this._vent)); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { /* ignore */ } if (this._snd) this._beep(); this._render(); return; }
     root.querySelectorAll(".venttime").forEach((n) => { n.textContent = this._fmtT(left); });
   }
-  /* on a phone Home Assistant hides its sidebar: this button opens it (not in the own window, there is no sidebar) */
-  _sideBtn(t) { return new URLSearchParams(location.search).has("window") ? "" : `<button class="tool" id="side" title="${esc(t.side)}" aria-label="${esc(t.side)}">☰</button>`; }
   _toggleMenu(open) {
     this._menu = open === undefined ? !this._menu : open;
     const m = this.shadowRoot.querySelector("#menu"), b = this.shadowRoot.querySelector("#more");
@@ -133,19 +251,19 @@ class LuftwaechterPanel extends HTMLElement {
   _menuItems(rooms, sel, t) {
     const b = (id, icon, label, pressed) => `<button class="mi" id="${id}"${pressed === undefined ? "" : ` aria-pressed="${pressed}"`}><span aria-hidden="true">${icon}</span> ${esc(label)}</button>`;
     const many = rooms.length > 1, ov = !sel, fs = document.fullscreenElement;
-    return [ov && many ? b("only", "⚠", t.onlyProblems, this._only) : "", ov && many ? b("sort", "↕", this._sortLabel(t)) : "",
+    return [sel ? b("pin", this._pins.includes(sel.key) ? "★" : "☆", this._pins.includes(sel.key) ? t.pinned : t.pin, this._pins.includes(sel.key)) + b("link", "⧉", t.copyLink) + b("copy", "⧉", t.copy) + b("snd", FAM.icon.bell, this._snd ? t.soundOn : t.soundOff, this._snd) : "", ov && many ? b("only", "⚠", t.onlyProblems, this._only) : "", ov && many ? b("sort", "↕", this._sortLabel(t)) : "",
       ov && many ? b("dens", this._list ? "▦" : "☰", this._list ? t.tileView : t.listView) : "", many ? b("rot", "⟳", t.rotate, this._rot) : "",
       ov && rooms.length ? b("copyall", "⧉", t.copyAll) : "", document.fullscreenEnabled ? b("fs", fs ? "🗗" : "⛶", fs ? t.fsExit : t.fs) : "",
-      b("alerts", "🔔", this._alerts ? t.alertsOn : (this._alertDenied ? t.alertsDenied : t.alerts), this._alerts), new URLSearchParams(location.search).has("window") || (this._narrow && !document.fullscreenEnabled) ? "" : b("win", "⧉", t.win), b("kiosk", "▣", this._kiosk ? t.kioskOff : t.kiosk, this._kiosk), b("lang", "🌐", `${t.langOpt}: ${(store.get("lw_lang") || "").toUpperCase() || t.langAuto}`), b("reset", "↺", t.resetView), b("print", "🖨", t.print), b("size", "Aa", t.size), b("cb", "◐", t.cbMode, this._cb), b("face", this._emoji ? "🙂" : "◉", this._emoji ? t.faceEmoji : t.faceMascot, !this._emoji), b("refresh", "↻", t.refreshNow)].join("");
+      b("alerts", FAM.icon.bell, this._alerts ? t.alertsOn : (this._alertDenied ? t.alertsDenied : t.alerts), this._alerts), b("kiosk", "▣", this._kiosk ? t.kioskOff : t.kiosk, this._kiosk), b("reset", "↺", t.resetView), b("print", "🖨", t.print), b("size", "Aa", t.size), b("cb", "◐", t.cbMode, this._cb), b("face", this._emoji ? "🙂" : "◉", this._emoji ? t.faceEmoji : t.faceMascot, !this._emoji), b("refresh", "↻", t.refreshNow)].join("");
   }
-  _cycleLang() { const o = store.get("lw_lang") || ""; const n = { "": "de", de: "en", en: "" }[o] ?? ""; store.set("lw_lang", n); this._render(); }
+  _cycleLang() { const o = store.get("waechter-lang") || ""; const n = { "": "de", de: "en", en: "" }[o] ?? ""; store.set("waechter-lang", n); this._bar.draw(true); this._render(); }
   _setKiosk(on) { this._kiosk = on; store.set("lw_kiosk", on ? "1" : "0"); if (on) { this._size = 2; if (!this._rot && this._rooms().length > 1) { this._rotToggle(); return; } } else { this._size = parseInt(store.get("lw_size") || "1", 10); this._rotStop(); return; } this._render(); }
   async _toggleAlerts() {
     if (this._alerts) { this._alerts = false; store.set("lw_alerts", "0"); this._render(); return; }
     try { const p = typeof Notification === "undefined" ? "denied" : (Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission); this._alerts = p === "granted"; } catch (e) { this._alerts = false; }
     store.set("lw_alerts", this._alerts ? "1" : "0"); if (!this._alerts) this._alertDenied = true; this._render();
   }
-  _resetView() { ["lw_size", "lw_sort", "lw_pins", "lw_only", "lw_list", "lw_cb", "lw_lang", "lw_alerts", "lw_kiosk", "lw_room", "lw_face"].forEach((k) => store.remove(k)); this._size = 1; this._sort = "worst"; this._pins = []; this._only = false; this._list = false; this._cb = false; this._emoji = false; this._alerts = false; this._kiosk = false; this._sel = null; this._menu = false; this._rotStop(); }
+  _resetView() { ["lw_size", "lw_sort", "lw_pins", "lw_only", "lw_list", "lw_cb", "waechter-lang", "lw_alerts", "lw_kiosk", "lw_room", "lw_face"].forEach((k) => store.remove(k)); this._size = 1; this._sort = "worst"; this._pins = []; this._only = false; this._list = false; this._cb = false; this._emoji = false; this._alerts = false; this._kiosk = false; this._sel = null; this._menu = false; this._rotStop(); this._bar.draw(true); }
   _nextSort() { this._sort = { worst: "name", name: "co2" }[this._sort] || "worst"; store.set("lw_sort", this._sort); this._render(); }
   _pin(key) { const i = this._pins.indexOf(key); if (i < 0) this._pins.push(key); else this._pins.splice(i, 1); store.set("lw_pins", JSON.stringify(this._pins)); this._render(); }
   _sortLabel(t) { return this._sort === "worst" ? t.sortWorst : this._sort === "co2" ? t.sortCo2 : t.sortName; }
@@ -166,12 +284,13 @@ class LuftwaechterPanel extends HTMLElement {
   }
   _ventStart(key, min) { this._vent = { key, end: Date.now() + min * 60000, min }; store.set("lw_vent", JSON.stringify(this._vent)); this._render(); }
   _ventStop() { this._vent = null; store.set("lw_vent", ""); this._render(); }
-  _sndBtn(t) { return `<button class="tool" id="snd" aria-pressed="${this._snd}" title="${esc(this._snd ? t.soundOn : t.soundOff)}" aria-label="${esc(this._snd ? t.soundOn : t.soundOff)}">${this._snd ? "🔔" : "🔕"}</button>`; }
+  _ventBtn(sel, t) {
+    const n = sel.ventMin || 5; if (!["open", "keep_open"].includes(sel.action) || (this._vent && this._vent.key === sel.key)) return "";
+    return `<button class="tool go" id="ventstart" data-min="${n}">${esc(t.ventStart.replace("{n}", n))}</button>`;
+  }
   _ventCard(sel, t) {
-    const v = this._vent;
-    if (v && v.key === sel.key) return `<div class="card vent${v.done || this._ventLeft() <= 0 ? " done" : ""}" role="status"><b>⏱ ${esc(v.done || this._ventLeft() <= 0 ? t.ventDone : t.ventRun)}</b> <span class="venttime">${esc(this._fmtT(this._ventLeft()))}</span> <button class="tool" id="ventstop">${esc(t.ventStop)}</button> ${this._sndBtn(t)}</div>`;
-    if (["open", "keep_open"].includes(sel.action)) { const n = sel.ventMin || 5; return `<div class="card vent"><button class="tool" id="ventstart" data-min="${n}">⏱ ${esc(t.ventStart.replace("{n}", n))}</button> ${this._sndBtn(t)}</div>`; }
-    return "";
+    const v = this._vent; if (!v || v.key !== sel.key) return ""; const done = v.done || this._ventLeft() <= 0;
+    return `<div class="card vent${done ? " done" : ""}" role="status">${FAM.icon.clock}<b>${esc(done ? t.ventDone : t.ventRun)}</b> <span class="venttime">${esc(this._fmtT(this._ventLeft()))}</span> <button class="tool" id="ventstop">${esc(t.ventStop)}</button></div>`;
   }
   _houseText(rooms, a, t) { return `${t.title}\n` + rooms.map((r) => `${r.name}: ${t[r.level] || t.unknown} – ${r.headline}`).join("\n") + (a.outside ? `\n${t.outside}: ${a.outside.temp} °C, ${a.outside.cond}` : ""); }
   _stats(rooms, lang) {
@@ -187,9 +306,9 @@ class LuftwaechterPanel extends HTMLElement {
   _staleMin() { const e = this._house(); const u = e && e.attributes.updated; return u ? Math.round((Date.now() / 1000 - u) / 60) : 0; }
   _staleCheck() { const b = this.shadowRoot.querySelector("#stale"); const m = this._staleMin(); if (b) { b.hidden = m < this._staleLimit(); b.textContent = this._t().stale.replace("{n}", m); } }
   set hass(h) {
-    this._hass = h;
+    this._hass = h; this._bar.hass = h;
     const e = this._house();
-    const sig = e ? h.language + "|" + e.last_updated + "|" + Object.values(h.states).filter((s) => /^(light|switch|climate|cover)\./.test(s.entity_id)).map((s) => s.state + (s.attributes && s.attributes.current_position)).join(",") + "|" + this._updSig() : "none";
+    const sig = e ? h.language + "|" + Boolean(h.themes?.darkMode) + "|" + e.last_updated + "|" + Object.values(h.states).filter((s) => /^(light|switch|climate|cover)\./.test(s.entity_id)).map((s) => s.state + (s.attributes && s.attributes.current_position)).join(",") + "|" + this._updSig() : "none";
     if (sig !== this._sig) { this._sig = sig; this._render(); }
   }
   set narrow(v) { this._narrow = v; this.classList.toggle("narrow", !!v); }
@@ -206,18 +325,22 @@ class LuftwaechterPanel extends HTMLElement {
   }
   _updBar(t) {
     const u = this._upd(); if (!u) return ""; const v = String(u.v).replace(/^v/, ""), m = this._updMsg;
-    if (m === "fail") return `<div class="stale updbar" role="status">${esc(t.upFail)}</div>`;
-    if (u.kind === "restart") return `<div class="stale updbar" role="status">${esc(t.upRestart.replace("{v}", v))} <button class="tool" id="uprestart">${esc(m === "sure" ? t.upSure : t.upDo)}</button></div>`;
-    if (u.busy || m === "busy") return `<div class="stale updbar" role="status">${esc(t.upBusy)}</div>`;
-    return `<div class="stale updbar" role="status">${esc(t.upReady.replace("{v}", v))} ${/^https:\/\/github\.com\//.test(u.url || "") ? `<a href="${esc(u.url)}" target="_blank" rel="noopener noreferrer">${esc(t.upNew)}</a>` : ""} <button class="tool" id="upnow">${esc(t.upNow)}</button></div>`;
+    if (m === "fail") return `<div class="ubar" role="status">${esc(t.upFail)}</div>`;
+    if (u.kind === "restart") return `<div class="ubar" role="status">${esc(t.upRestart.replace("{v}", v))} <button class="tool" id="uprestart">${esc(m === "sure" ? t.upSure : t.upDo)}</button></div>`;
+    if (u.busy || m === "busy") return `<div class="ubar" role="status">${esc(t.upBusy)}</div>`;
+    return `<div class="ubar" role="status">${esc(t.upReady.replace("{v}", v))} ${/^https:\/\/github\.com\//.test(u.url || "") ? `<a href="${esc(u.url)}" target="_blank" rel="noopener noreferrer">${esc(t.upNew)}</a>` : ""} <button class="tool" id="upnow">${esc(t.upNow)}</button></div>`;
   }
   async _updNow() { const u = this._upd(); if (!u || u.kind !== "update") return; this._updMsg = "busy"; this._render(); try { await this._hass.callService("update", "install", { entity_id: u.id }); this._updMsg = ""; } catch (e) { this._updMsg = "fail"; } this._render(); }
   _updRestart() { if (this._updMsg !== "sure") { this._updMsg = "sure"; this._render(); return; } this._updMsg = ""; this._hass.callService("homeassistant", "restart", {}); this._render(); }
   /* ---- AI advice for one room ---- */
-  _aiCard(sel, t) {
+  _aiBtn(sel, t) {
     if (!(this._hass.services && this._hass.services.ai_task && this._hass.services.ai_task.generate_data)) return "";
     const x = this._ai && this._ai[sel.key];
-    return `<div class="card ai"><button class="tool" id="askai" ${x && x.busy ? "disabled" : ""}>✨ ${esc(x && x.busy ? t.aiBusy : t.askAi)}</button>${x && x.fail ? `<p>${esc(t.aiFail)}</p>` : ""}${x && x.text ? `<p>${esc(x.text)}</p>${x.tip ? `<p><b>${esc(t.aiTip)}:</b> ${esc(x.tip)}</p>` : ""}<p class="muted">${esc(t.aiBy)}</p>` : ""}</div>`;
+    return `<button class="tool" id="askai" ${x && x.busy ? "disabled" : ""}>${esc(x && x.busy ? t.aiBusy : t.askAi)}</button>`;
+  }
+  _aiCard(sel, t) {
+    const x = this._ai && this._ai[sel.key]; if (!x || x.busy) return "";
+    return `<div class="card ai" aria-live="polite"><h3>${esc(t.askAi)}</h3>${x.fail ? `<p>${esc(t.aiFail)}</p>` : `<p>${esc(x.text)}</p>${x.tip ? `<p><b>${esc(t.aiTip)}:</b> ${esc(x.tip)}</p>` : ""}<p class="muted">${esc(t.aiBy)}</p>`}</div>`;
   }
   async _askAi(key) {
     this._ai = this._ai || {}; if (this._ai[key] && this._ai[key].busy) return; this._ai[key] = { busy: true }; this._render();
@@ -232,7 +355,7 @@ class LuftwaechterPanel extends HTMLElement {
     if (!st) return null;
     return Object.values(st).find((s) => s.entity_id.startsWith("sensor.") && s.attributes && Array.isArray(s.attributes.rooms) && s.attributes.summary) || null;
   }
-  _lang() { const ov = store.get("lw_lang"); if (ov && UI[ov]) return ov; const e = this._house(), srv = ((e && e.attributes.lang) || "en").slice(0, 2), mine = ((this._hass && this._hass.language) || "").slice(0, 2); return UI[mine] ? mine : (UI[srv] ? srv : "en"); }
+  _lang() { const ov = store.get("waechter-lang"); if (ov && UI[ov]) return ov; const e = this._house(), srv = ((e && e.attributes.lang) || "en").slice(0, 2), mine = ((this._hass && this._hass.language) || "").slice(0, 2); return UI[mine] ? mine : (UI[srv] ? srv : "en"); }
   _attrs() { const e = this._house(); if (!e) return {}; const a = e.attributes, l = this._lang(); return l !== a.lang && a.alt && a.alt[l] ? Object.assign({}, a, a.alt[l], { lang: l }) : a; }
   _t() { return UI[this._lang()] || UI.en; }
   _lim(k) { const l = this._attrs().limits || {}; if (k === "co2" && l.co2) return `< ${l.co2[0]} / < ${l.co2[1]} ppm`; if (k === "pm25" && l.pm25) return `< ${l.pm25[0]} / < ${l.pm25[1]} µg/m³`; return LIM[k]; }
@@ -366,13 +489,13 @@ class LuftwaechterPanel extends HTMLElement {
       const d = h.data, sc = this._scale(key); const vals = d.filter((v) => v != null);
       const mn = Math.min(...vals), mx = Math.max(...vals);
       const lo = Math.min(sc[0], mn), hi = Math.max(sc[1] * (key === "co2" || key === "pm25" ? 0.6 : 1), mx);
-      const W = 600, H = 150, X = (i) => (i / (d.length - 1)) * W, Y = (v) => H - ((v - lo) / (hi - lo)) * H;
+      const W = 600, H = 180, X = (i) => (i / (d.length - 1)) * W, Y = (v) => H - ((v - lo) / (hi - lo)) * H;
       const bands = sc[2].map(([a, b, l]) => { const y1 = Math.max(0, Y(Math.min(b, hi))), y2 = Math.min(H, Y(Math.max(a, lo))); return y2 > y1 ? `<rect x="0" y="${y1.toFixed(1)}" width="${W}" height="${(y2 - y1).toFixed(1)}" fill="${COL[l]}" opacity=".13"/>` : ""; }).join("");
       let path = "", pen = false;
       d.forEach((v, i) => { if (v == null) { pen = false; return; } path += `${pen ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)} `; pen = true; });
       const unit = room.values.find((v) => v.key === key)?.unit || "";
       const fv = (v) => (key === "temperature" ? v.toFixed(1) : String(Math.round(v)));
-      body = `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(t[key])} ${esc(t.history)}">${bands}<path d="${path}" fill="none" stroke="var(--primary-text-color,#222)" stroke-width="2" vector-effect="non-scaling-stroke"/><line id="cur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--primary-color,#03a9f4)" stroke-width="1.5" vector-effect="non-scaling-stroke" visibility="hidden"/></svg><span class="ylab" style="top:2px">${esc(fv(hi))}</span><span class="ylab" style="top:${H - 18}px">${esc(fv(lo))}</span><i class="nowdot" style="top:${(Y(d[d.length - 1] ?? lo) - 4).toFixed(0)}px" aria-hidden="true"></i>
+      body = `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(t[key])} ${esc(t.history)}">${bands}<path d="${path}" fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke"/><line id="cur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--main)" stroke-width="1.5" vector-effect="non-scaling-stroke" visibility="hidden"/></svg><span class="ylab" style="top:2px">${esc(fv(hi))}</span><span class="ylab" style="top:${H - 18}px">${esc(fv(lo))}</span><i class="nowdot" style="top:${(Y(d[d.length - 1] ?? lo) - 4).toFixed(0)}px" aria-hidden="true"></i>
         <div class="axis"><span>${esc(t["a" + this._range])}</span><span id="readout" aria-live="off">${esc(t.min)} ${mn.toFixed(key === "temperature" ? 1 : 0)} · ${esc(t.max)} ${mx.toFixed(key === "temperature" ? 1 : 0)} ${esc(unit)}</span><span>${esc(t.now_)}</span></div></div>`;
       this._chartMeta = { d, unit, key, mn, mx, t, step: h.step || 900, end: h.at, room: room.key };
     }
@@ -394,7 +517,7 @@ class LuftwaechterPanel extends HTMLElement {
     const rows = room.values.filter((v) => v.level >= 1 && v.raw != null).sort((a, b) => b.level - a.level).map((v) => {
       const sc = this._scale(v.key); let dir = "";
       if (v.key === "temperature" || v.key === "humidity") dir = v.raw < (v.key === "temperature" ? 17 : 30) ? t.tooLow : t.tooHigh;
-      return `<li><span style="color:${COL[v.level]}">${LVLICON[v.level]}</span> <b>${esc(t[v.key])}</b> ${esc(v.value)} ${esc(v.unit)} ${v.level === 2 ? esc(t.isPoor) : esc(t.isFair)}${dir ? " (" + esc(dir) + ")" : ""} <small>${esc(t.limit)} ${esc(this._lim(v.key))}</small></li>`;
+      return `<li>${LVLICON[v.level]} <b>${esc(t[v.key])}</b> ${esc(v.value)} ${esc(v.unit)} ${v.level === 2 ? esc(t.isPoor) : esc(t.isFair)}${dir ? " (" + esc(dir) + ")" : ""} <small>${esc(t.limit)} ${esc(this._lim(v.key))}</small></li>`;
     });
     return rows.length ? `<ul class="probs">${rows.join("")}</ul>` : `<p class="muted">${esc(t.allgood)}</p>`;
   }
@@ -417,10 +540,9 @@ class LuftwaechterPanel extends HTMLElement {
     }).join("")}</div></div>`).join("")}</div>`;
   }
   _mascot(level, cls = "mascot") {
-    const lv = ["good", "fair", "poor"].includes(level) ? level : "unknown", em = { good: "🙂", fair: "😐", poor: "😷", unknown: "❔" }[lv];
+    const lv = badge(level), em = { good: "🙂", fair: "😐", poor: "😷", unknown: "❔" }[lv];
     if (this._emoji) return `<span class="${cls} emo" aria-hidden="true">${em}</span>`;
-    const dark = !!(this._hass && this._hass.themes && this._hass.themes.darkMode);
-    return `<img class="${cls}" src="/luftwaechter_static/mascot/${lv}${dark ? "-dark" : ""}.png" data-em="${em}" width="48" height="48" alt="" aria-hidden="true" decoding="async">`;
+    return `<img class="${cls}" src="/luftwaechter_static/mascot/${lv}.svg" data-em="${em}" width="48" height="56" alt="" aria-hidden="true" decoding="async">`;
   }
   _keysTable(t) {
     const rows = [["← →", t.kRoom], ["1–9", t.kNum], ["+ −", t.kSize], ["A", t.kAlerts], ["B", t.kCb], ["G", t.kFace], ["E", t.kCsv], ["Home · End", t.kEnds], ["T", t.kRange], ["L", t.kLang], ["Esc", t.kBack], ["/", t.kSearch], ["S", t.kSort], ["P", t.kPin], ["O", t.kOnly], ["V", t.kList], ["C", t.kCopy], ["M", t.kMenu], ["R", t.kRot], ["F", t.kFs], ["H · ?", t.kHelp]];
@@ -428,13 +550,13 @@ class LuftwaechterPanel extends HTMLElement {
   }
   _helpDlg(t) {
     if (!this._help) return "";
-    const lang = this._lang(), how = HOW[lang] || HOW.en, admin = !!(this._hass.user && this._hass.user.is_admin), G = "https://github.com/DanStasiak/luftwaechter-ha";
+    const lang = this._lang(), how = [...(HOW[lang] || HOW.en), [FAM.tx("howQ", lang), FAM.tx("how", lang)]], admin = !!(this._hass.user && this._hass.user.is_admin), G = "https://github.com/DanStasiak/luftwaechter-ha";
     const sel = this._rooms().find((r) => r.key === this._sel), ln = (u, l) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(l)}</a>`;
     const val = (k) => { const v = sel && sel.values.find((y) => y.key === k); return v && v.raw != null ? ` · ${t.nowV.replace("{v}", v.value + " " + v.unit)}` : ""; };
     return `<div class="ovl" id="ovl"><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(t.helpMain)}"><div class="dh"><h2>${esc(t.helpMain)}</h2><button class="x" id="hclose" aria-label="${esc(t.close)}">✕</button></div>
-      <div class="hfaces">${["good", "fair", "poor", "unknown"].map((l) => `<span>${this._mascot(l)}<small>${esc(t[l])}</small></span>`).join("")}</div><p>${esc(t.faceNote)}</p>
-      <h2 class="ht">${esc(t.howTitle)}</h2>${how.map((q, i) => `<details class="how" data-how="${i}" ${this._how && this._how.has(i) ? "open" : ""}><summary>${esc(q[0])}</summary><ol>${q[1].map((s) => `<li>${esc(s)}</li>`).join("")}</ol>${q[2] && admin ? `<button class="tool" data-go="${esc(q[2])}">${esc(q[3])}</button>` : ""}</details>`).join("")}
-      <h2 class="ht">${esc(t.helpTitle)}</h2>${KEYS.map((k) => `<section><h3>${esc(t[k])} <small>${esc(this._lim(k))}${esc(val(k))}</small></h3><p>${esc(t[HELPKEY[k][0]])}</p><p><b>${esc(t.causes)}:</b> ${esc(t[HELPKEY[k][1]])}</p><p><b>${esc(t.todo)}:</b> ${esc(t[HELPKEY[k][2]])}</p></section>`).join("")}${this._keysTable(t)}<p class="hlinks">${ln(lang === "de" ? G + "/blob/main/README.de.md" : G, t.hGuide)} ${ln(G + "/blob/main/CHANGELOG.md", t.hNews)} ${ln(G + "/issues", t.hBug)} ${ln("https://buymeacoffee.com/dstasiak", t.coffee)} ${ln("https://paypal.biz/DanStasiak", lang === "de" ? "Mit PayPal unterstützen" : "Support via PayPal")}</p></div></div>`;
+      <div class="hfaces">${["good", "fair", "poor", "unknown"].map((l) => `<span>${this._mascot(l)}<small>${esc(FAM.tx(l, lang))}</small></span>`).join("")}</div><p>${esc(t.faceNote)}</p>
+      <h2 class="ht">${esc(t.howTitle)}</h2>${how.map((q, i) => `<details class="how" data-how="${i}" ${this._how && this._how.has(i) ? "open" : ""}><summary>${esc(q[0])}</summary><ol>${q[1].map((s) => `<li>${esc(s)}</li>`).join("")}</ol>${q[2] && admin ? `<button class="tool act" data-go="${esc(q[2])}">${esc(q[3])}</button>` : ""}</details>`).join("")}
+      <h2 class="ht">${esc(t.helpTitle)}</h2>${KEYS.map((k) => `<section><h3>${esc(t[k])} <small>${esc(this._lim(k))}${esc(val(k))}</small></h3><p>${esc(t[HELPKEY[k][0]])}</p><p><b>${esc(t.causes)}:</b> ${esc(t[HELPKEY[k][1]])}</p><p><b>${esc(t.todo)}:</b> ${esc(t[HELPKEY[k][2]])}</p></section>`).join("")}${this._keysTable(t)}<p class="muted">${esc(FAM.tx("using", lang).replace("{a}", "Luftwächter " + (this._version || "")))}</p><p class="hlinks">${ln(lang === "de" ? G + "/blob/main/README.de.md" : G, t.hGuide)} ${ln(G + "/blob/main/CHANGELOG.md", t.hNews)} ${ln(G + "/issues", t.hBug)} ${ln("https://buymeacoffee.com/dstasiak", t.coffee)} ${ln("https://paypal.biz/DanStasiak", lang === "de" ? "Mit PayPal unterstützen" : "Support via PayPal")}</p></div></div>`;
   }
   _go(path) { this._help = false; try { history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); } catch (e) { location.href = path; } }
   _age(e, t) {
@@ -443,98 +565,80 @@ class LuftwaechterPanel extends HTMLElement {
     return `${t.updated}: ${m < 1 ? t.now : t.ago.replace("{n}", m)}`;
   }
   _render() {
-    const t = this._t(), e = this._house(), root = this.shadowRoot;
+    const t = { ...this._t(), ...EXTRA[this._lang()] }, e = this._house(), root = this.shadowRoot, FL = Object.fromEntries(["good", "fair", "poor", "unknown"].map((k) => [k, FAM.tx(k, this._lang())]));
     const od = root.querySelector(".dlg"), hf = od && root.activeElement ? [...od.querySelectorAll("button, a, summary")].indexOf(root.activeElement) + 1 : 0;
-    const css = `:host{display:block;min-height:100%;background:var(--primary-background-color,#fff);color:var(--primary-text-color,#222);font-family:var(--paper-font-body1_-_font-family,system-ui,sans-serif)}
-*{box-sizing:border-box}.wrap{max-width:1000px;margin:0 auto;padding:16px;font-size:${[14, 16, 19][this._size] || 16}px}
-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}header h1{font-size:20px;margin:0;flex:1;min-width:150px}
-.dot{width:14px;height:14px;border-radius:50%;display:inline-block}.upd{font-size:12px;opacity:.65}
-button{font:inherit;color:inherit}.tool{border:1px solid var(--divider-color,#8884);background:none;border-radius:18px;padding:6px 12px;cursor:pointer}
-#side{display:none;width:44px;height:44px;border-radius:22px;padding:0;font-size:19px;flex:none}:host(.narrow) #side{display:block}
-.tool:hover,.tile:hover,.dev:hover,.chip:hover{filter:brightness(1.12)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-.tile{border-radius:14px;padding:12px;background:var(--card-background-color,#f4f6f8);border:2px solid transparent;cursor:pointer;text-align:left}
-:focus-visible{outline:3px solid var(--primary-color,#03a9f4);outline-offset:2px}
-.tile b{display:block;font-size:15px}.tile small{display:block;opacity:.85;margin-top:2px}.bar{height:6px;border-radius:3px;margin-top:8px}
-.card{border-radius:16px;padding:16px;background:var(--card-background-color,#f4f6f8);margin-top:12px}
-h3{margin:0 0 8px;font-size:14px;opacity:.85}h3 small{font-weight:400;opacity:.7;margin-left:6px}
-.nav{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nav .sp{flex:1}
-.back{border:0;background:none;color:var(--primary-color,#03a9f4);cursor:pointer;padding:6px 0}
-.head{display:flex;gap:14px;align-items:center}.big{font-size:38px;line-height:1}.head h2{margin:0;font-size:20px}.head p{margin:4px 0 0;opacity:.85}
-.badge{display:inline-block;border-radius:12px;padding:2px 10px;font-size:12px;color:#fff;margin-left:8px;vertical-align:middle}
-.cols{display:grid;grid-template-columns:1fr;gap:0 12px}@media(min-width:860px){.cols{grid-template-columns:1fr 1fr}}
-.vals{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.val{border-radius:12px;padding:10px;background:var(--secondary-background-color,#e8ebee);border-left:6px solid}
-.val small{display:block;opacity:.75}.val b{font-size:22px}.val i{font-style:normal;opacity:.7;font-size:12px}
-.gauge{position:relative;height:6px;border-radius:3px;overflow:hidden;margin-top:8px;background:#8883}.gauge i{position:absolute;top:0;bottom:0;opacity:.55}.gauge b{position:absolute;top:-2px;width:4px;height:10px;background:var(--primary-text-color,#fff);border-radius:2px;transform:translateX(-2px)}
-.probs{list-style:none;margin:0;padding:0;display:grid;gap:6px}.probs small{opacity:.6;margin-left:4px}.muted{opacity:.7;margin:0}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.chip{border:1px solid var(--divider-color,#8884);background:none;border-radius:16px;padding:4px 12px;cursor:pointer}.chip.sel{background:var(--primary-color,#03a9f4);color:#fff;border-color:transparent}
-.chartwrap svg{width:100%;height:150px;display:block;border-radius:8px;touch-action:pan-y}.axis{display:flex;justify-content:space-between;font-size:12px;opacity:.75;margin-top:4px;gap:8px}
-.grp{margin-top:8px}.grp>small{opacity:.7}.devs{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.dev{border:0;border-radius:20px;padding:8px 14px;background:var(--secondary-background-color,#e8ebee);cursor:pointer;display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2}
-.dev small{opacity:.8;font-size:11px}.dev.on{background:var(--primary-color,#03a9f4);color:#fff}
-.cov{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%}.covname small{opacity:.7;margin-left:4px}.covbtns{display:flex;gap:6px;margin-left:auto}.covbtns .dev{flex-direction:row;padding:6px 12px}
-.dots{display:flex;gap:5px;margin-top:10px}.dots i{width:18px;height:6px;border-radius:3px;display:block}
-.sum{margin-top:0;margin-bottom:12px}.sumhead{display:flex;align-items:center;gap:12px}.sumhead h3{margin:0}.mascot{width:48px;height:48px;object-fit:contain;flex:none}.mascot.emo{font-size:38px;line-height:48px;text-align:center}.todo{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:4px}.link{border:0;background:none;cursor:pointer;text-align:left;padding:4px 0}.link:hover{text-decoration:underline}
-.rsp{flex:1}.stale{background:#b36b0022;border:1px solid #b36b00;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px}
-.warn{margin-top:10px;font-size:13px;color:#b36b00}.out{display:flex;gap:12px;align-items:center}
-.ovl{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}.dlg{background:var(--card-background-color,#fff);border-radius:16px;max-width:620px;max-height:90vh;overflow:auto;padding:18px;width:100%}
-.dh{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-18px;margin:-18px -18px 0;padding:14px 18px 8px;background:var(--card-background-color,#fff);z-index:1}.hfaces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.hfaces small{display:block}.ht{font-size:16px;margin:18px 0 4px}.how{border-top:1px solid var(--divider-color,#8884);padding:9px 0}.how summary{cursor:pointer;font-weight:600;font-size:14px}.how ol{margin:8px 0;padding-left:20px;display:grid;gap:5px;font-size:14px}.hlinks{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px!important}.hlinks a{color:var(--primary-color,#03a9f4)}.keys table{color:inherit}.dh h2{margin:0;font-size:18px}.x{border:0;background:none;font-size:20px;cursor:pointer}.dlg section{margin-top:14px}.dlg p{margin:4px 0;font-size:14px}
-.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}.tile>*{max-width:100%}.pill{position:absolute;top:10px;right:10px;border-radius:10px;padding:1px 8px;font-size:11px;color:#fff}.tile b{padding-right:62px}
-.stats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.stats span{background:var(--card-background-color,#f4f6f8);border-radius:14px;padding:4px 12px;font-size:13px}.stats em{font-style:normal;opacity:.7;margin-right:4px}
-.legend{font-size:12px;margin:10px 2px 0}.vent{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.venttime{font-size:22px;font-variant-numeric:tabular-nums}.vent.done{border:2px solid #d9472b}
-.tool[aria-pressed=true]{background:var(--primary-color,#03a9f4);color:#fff;border-color:transparent}
-header{position:sticky;top:0;z-index:5;background:var(--primary-background-color,#fff);padding:8px 0;margin-bottom:6px}
-.chartwrap{position:relative}.ylab{position:absolute;left:4px;font-size:11px;opacity:.7;pointer-events:none;background:var(--card-background-color,#f4f6f8);border-radius:4px;padding:0 3px}.nowdot{position:absolute;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--primary-color,#03a9f4);border:2px solid var(--card-background-color,#fff);pointer-events:none}
-.mini{opacity:.8;font-size:12px;margin-top:4px}.rank{margin-top:12px}.rrow{display:grid;grid-template-columns:minmax(70px,26%) 1fr auto;gap:10px;align-items:center;width:100%;padding:5px 0}.rbar{display:block;height:10px;border-radius:5px;background:#8882;overflow:hidden}.rbar i{display:block;height:100%;border-radius:5px}
-button.val{border-top:0;border-right:0;border-bottom:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}.ai p{margin:8px 0 0}.updbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.updbar a{color:inherit}
-.onb ol{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
-.tiles.list{grid-template-columns:1fr}.tiles.list .tile{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 14px}.tiles.list .tile b{padding-right:0;min-width:120px}.tiles.list .dots{margin:0 0 0 auto}.tiles.list .pill{position:static}
-.search{width:100%;margin:0 0 10px;padding:8px 12px;border-radius:18px;border:1px solid var(--divider-color,#8884);background:var(--card-background-color,#f4f6f8);color:inherit;font:inherit}
-.mold{color:#d9472b}
-.menuwrap{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:250px;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#8884);border-radius:14px;padding:6px;display:grid;gap:2px;box-shadow:0 8px 24px #0006}
-.mi{border:0;background:none;text-align:left;padding:9px 12px;border-radius:10px;cursor:pointer;display:flex;gap:10px;align-items:center}.mi:hover{background:var(--secondary-background-color,#e8ebee)}.mi span{width:20px;text-align:center}.mi[aria-pressed=true]::after{content:"✓";margin-left:auto;color:var(--primary-color,#03a9f4)}
-.spark{display:block;width:100%;height:22px;margin-top:6px}.tiles.list .spark{width:110px;margin:0}
-.dots.cbd{gap:6px}.dots.cbd i{width:20px;height:20px;border-radius:6px;font-style:normal;font-size:12px;line-height:20px;text-align:center;color:#fff;font-weight:700}.val small .sym{font-weight:700;margin-right:4px}[hidden]{display:none!important}
-@media (forced-colors:active){.tile{border:2px solid CanvasText!important}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-.keys table{border-collapse:collapse;width:100%}.keys th{text-align:left;white-space:nowrap;padding:3px 10px 3px 0;font-weight:400}.keys td{padding:3px 0}kbd{font:inherit;font-size:.85em;border:1px solid var(--divider-color,#8886);border-radius:5px;padding:1px 6px;background:var(--card-background-color,#f4f6f8)}
-.kiosk header .tool{opacity:.3}.kiosk header .tool:hover,.kiosk header .tool:focus-visible{opacity:1}.kiosk #help,.kiosk #ventpill,.kiosk #q{display:none}
-@media print{.menuwrap,.tool,.back,#ovl,.chips{display:none!important}.wrap{max-width:none}}
-@media (prefers-reduced-motion:no-preference){.tile,.dev,.chip{transition:filter .15s}}`;
-    if (!e) { const has = this._hass && this._hass.states && Object.keys(this._hass.states).length > 5; root.innerHTML = `<style>${css}</style><div class="wrap" role="main"><header>${this._sideBtn(t)}</header>${has ? `<div class="card">${esc(t.noHouse)}</div>` : "<p>…</p>"}</div>`; return; }
+    const css = `${FAM.tokens}${FAM.parts}
+.wrap{font-size:${[14, 16, 19][this._size] || 16}px}.wrap p{margin:0 0 6px}.muted{color:var(--muted);margin:0}
+.tool,.chip{border:0;background:none;box-shadow:inset 0 0 0 1.5px var(--line);border-radius:999px;min-height:40px;padding:6px 16px;font-weight:500;color:var(--ink)}.tool:hover,.chip:hover{background:var(--tint)}.tool[aria-pressed=true],.chip.sel{background:var(--band);color:#F6FAF2;box-shadow:none}:host(.dark) .tool[aria-pressed=true],:host(.dark) .chip.sel{background:var(--hi);color:#10281B}
+.tool.act{min-height:44px;font-weight:700;color:var(--act);box-shadow:inset 0 0 0 1.5px var(--act)}.tool.go{min-height:44px;font-weight:700;background:var(--act);color:var(--actink);box-shadow:none}.tool.go:hover{filter:brightness(1.08)}
+.band .tool{color:#fff;font-weight:700;min-height:44px;padding:8px 20px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}.band .tool:hover{background:rgba(255,255,255,.1)}.band .tool.go{background:var(--act);color:var(--actink);box-shadow:none}.band .tool[aria-pressed=true]{background:var(--hi);color:#10281B;box-shadow:none}.acts{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%;align-items:center}.acts .sp{flex:1}
+.band .emo{font-size:64px;line-height:1;width:auto;height:auto;filter:none}
+.card{border-radius:22px;padding:20px 22px;background:var(--surface);margin-top:16px;box-shadow:var(--lift),inset 0 0 0 1px var(--line)}.wrap h3{margin:0 0 10px;font-size:19.2px;line-height:1.25}h3 small{font:400 13.6px var(--body);color:var(--muted);margin-left:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
+.tile{border:0;border-radius:22px;padding:18px 20px;background:var(--surface);color:var(--ink);text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:3px;box-shadow:var(--lift),inset 0 0 0 1px var(--line)}.tile>*{max-width:100%}.tile:hover{background:var(--tint)}.tile.poor{box-shadow:var(--lift),inset 0 0 0 2px var(--poor)}.tile.fair{box-shadow:var(--lift),inset 0 0 0 2px var(--fair)}
+.tile b{font:700 20px/1.2 var(--display)}.th{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;width:100%;margin-bottom:4px}.tile small{display:block;font-size:.92em}.tile .mini{color:var(--muted);font-size:.85em}.dots{display:flex;gap:5px;margin-top:10px}.dots i{width:22px;height:7px;border-radius:4px;display:block}.dots.cbd{gap:6px}.dots.cbd i{width:20px;height:20px;border-radius:6px;font-style:normal;font-size:12px;line-height:20px;text-align:center;color:#fff;font-weight:700}:host(.dark) .dots.cbd i{color:#10281B}
+.legend{font-size:.82em;margin:12px 2px 0}.mold{color:var(--poort)}.spark{display:block;width:100%;height:22px;margin-top:6px}
+.tiles.list{grid-template-columns:1fr;gap:10px}.tiles.list .tile{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:12px 18px}.tiles.list .th{width:auto;margin:0}.tiles.list .dots{margin:0 0 0 auto}.tiles.list .spark{width:110px;margin:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px}@media(min-width:860px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.vals{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.val{border:0;border-radius:14px;padding:12px 14px;background:var(--tint);text-align:left;width:100%;display:block;color:var(--ink)}button.val:hover{box-shadow:inset 0 0 0 1.5px var(--main)}.val small{display:block;color:var(--muted);font-size:.85em}.val b{font:800 24px/1.2 var(--display);font-variant-numeric:tabular-nums}.val i{font-style:normal;color:var(--muted);font-size:.82em}.val small .sym{font-weight:700;margin-right:4px}
+.gauge{position:relative;height:7px;border-radius:4px;margin-top:8px}.gauge i{position:absolute;top:0;bottom:0;opacity:.6}.gauge i:first-child{border-radius:4px 0 0 4px}.gauge i:nth-last-child(2){border-radius:0 4px 4px 0}.gauge b{position:absolute;top:-3px;width:4px;height:13px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
+.probs,.todo{list-style:none;margin:0;padding:0;display:grid;gap:8px}.probs small{color:var(--muted);margin-left:4px}.todo{margin-bottom:8px}
+.link{border:0;background:none;text-align:left;padding:4px 0;color:var(--ink)}.link b{color:var(--act);text-decoration:underline;text-underline-offset:3px}.todo .link{display:flex;gap:10px;align-items:flex-start}.todo .link .sico{width:22px;height:22px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.rsp{flex-basis:100%;height:0}
+.chartwrap{position:relative}.chartwrap svg{width:100%;height:180px;display:block;border-radius:12px;touch-action:pan-y}.axis{display:flex;justify-content:space-between;font-size:.82em;color:var(--muted);margin-top:6px;gap:8px}.ylab{position:absolute;left:4px;font-size:12px;color:var(--muted);pointer-events:none;background:var(--surface);border-radius:4px;padding:0 4px}.nowdot{position:absolute;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--main);border:2px solid var(--surface);pointer-events:none}
+.grp{margin-top:10px}.grp>small{color:var(--muted)}.devs{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.dev{border:0;border-radius:14px;padding:10px 16px;min-height:44px;background:var(--tint);color:var(--ink);display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.25;font-weight:600}.dev small{color:var(--muted);font-size:.8em;font-weight:400}.dev:hover{box-shadow:inset 0 0 0 1.5px var(--main)}.dev.on{background:var(--band);color:#F6FAF2}.dev.on small{color:var(--soft)}
+.cov{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%}.covname small{color:var(--muted);margin-left:4px}.covbtns{display:flex;gap:6px;margin-left:auto}.covbtns .dev{flex-direction:row}
+.sum{margin:0 0 16px}.sumhead h3{margin:0 0 8px}.stats{display:none}
+.stale{background:var(--tint);box-shadow:inset 5px 0 0 var(--fair);border-radius:14px;padding:12px 16px;margin-bottom:14px}.warn{color:var(--fairt);margin-bottom:6px}.out{display:flex;gap:16px;align-items:center}.out .big{font-size:38px;line-height:1}
+.vent{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.venttime{font:800 24px var(--display);font-variant-numeric:tabular-nums}.vent.done{box-shadow:inset 0 0 0 2px var(--poor)}.band .venttime{font-size:16px}.ai p{margin:10px 0 0}
+.rrow{display:grid;grid-template-columns:minmax(70px,26%) 1fr auto;gap:12px;align-items:center;width:100%;padding:6px 0}.rrow b{color:var(--ink);text-decoration:none}.rbar{display:block;height:10px;border-radius:5px;background:var(--tint);overflow:hidden}.rbar i{display:block;height:100%;border-radius:5px}
+.onb ol{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}.search{width:100%;margin:0 0 14px;padding:10px 18px;min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+.acts{position:relative}.menu{position:absolute;left:0;top:calc(100% + 6px);z-index:7;width:min(320px,100%);background:var(--surface);color:var(--ink);border-radius:18px;padding:8px;display:grid;gap:2px;box-shadow:0 18px 44px rgba(0,0,0,.35),inset 0 0 0 1px var(--line)}.mi{border:0;background:none;text-align:left;padding:10px 12px;border-radius:12px;display:flex;gap:10px;align-items:center;color:var(--ink)}.mi:hover{background:var(--tint)}.mi span{width:20px;text-align:center}.mi[aria-pressed=true]::after{content:"✓";margin-left:auto;color:var(--act);font-weight:700}
+.ovl{position:fixed;inset:0;background:rgba(8,16,24,.55);display:flex;align-items:center;justify-content:center;padding:16px 12px;z-index:10}.dlg{background:var(--surface);color:var(--ink);border-radius:18px;max-width:600px;max-height:calc(100dvh - 32px);overflow:auto;padding:20px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.dh{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-20px;margin:-20px -20px 0;padding:16px 20px 8px;background:var(--surface);z-index:1}.dh h2{margin:0;font-size:20.8px}.x{border:0;width:40px;height:40px;border-radius:12px;background:var(--tint);color:var(--ink);font-size:16.8px}
+.hfaces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:13.1px;margin:4px 0 12px}.hfaces .mascot{height:64px;width:auto;display:block;margin:0 auto 4px}.hfaces .emo{font-size:40px;line-height:64px}.hfaces small{display:block;font-size:13.1px}.dlg .ht{font-size:19.2px;margin:20px 0 8px}.how{border-top:1px solid var(--line)}.how summary{padding:12px 0;font-weight:700;cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline}.how summary::-webkit-details-marker{display:none}.how summary::before{content:"›";font:700 19.2px var(--display)}.how[open]>summary::before{transform:rotate(90deg)}.how[open]{padding-bottom:12px}.how ol{margin:0 0 10px;padding-left:22px;display:grid;gap:5px}.dlg section{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.dlg section h3{margin:0 0 4px;font-size:16px}.dlg p{margin:4px 0}.hlinks{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px!important}.hlinks a{color:var(--act)}
+.keys table{border-collapse:collapse;width:100%}.keys th{text-align:left;white-space:nowrap;padding:3px 10px 3px 0;font-weight:400}.keys td{padding:3px 0}kbd{font:inherit;font-size:.85em;border:1px solid var(--line);border-radius:6px;padding:1px 7px;background:var(--tint)}
+.kiosk .band .tool{opacity:.35}.kiosk .band .tool:hover,.kiosk .band .tool:focus-visible{opacity:1}.kiosk #ventpill,.kiosk #q,.kiosk .ffoot{display:none}:host(.kiosk) .fam{display:none}
+@media (forced-colors:active){.tile{border:2px solid CanvasText!important}}@media print{.menuwrap,.tool,#ovl,.chips,.ffoot{display:none!important}.wrap{max-width:none}}`;
+    if (!e) { const has = this._hass && this._hass.states && Object.keys(this._hass.states).length > 5; this._box.innerHTML = `<style>${css}</style><div class="wrap" role="main">${has ? `<div class="card">${esc(t.noHouse)}</div>` : "<p>…</p>"}</div>`; return; }
     const a = this._attrs(), rooms = this._rooms();
     const sel = rooms.find((r) => r.key === this._sel);
-    let body = "";
+    let body = "", tally = "";
     if (!rooms.length) body = `<div class="card onb"><h3>${esc(t.onbTitle)}</h3><p class="muted">${esc(t.none)}</p><ol><li>${esc(t.onb1)}</li><li>${esc(t.onb2)}</li><li>${esc(t.onb3)}</li></ol></div>`;
     else if (!sel) {
       const todo = rooms.filter((r) => ["open", "close", "wait", "keep_open"].includes(r.action) || r.level === "poor" || r.level === "fair");
       const attn = rooms.filter((r) => r.level === "poor" || r.level === "fair").length;
       const goodN = rooms.filter((r) => r.level === "good").length;
       const worst = rooms.some((r) => r.level === "poor") ? "poor" : attn ? "fair" : "good";
-      const sum = `<div class="card sum"><div class="sumhead">${this._mascot(worst)}<h3>${esc(t.attention)}</h3></div>${rooms.length > 1 ? `<p class="muted goodof">${esc(t.goodOf.replace("{g}", goodN).replace("{n}", rooms.length))}</p>` : ""}${this._scoreLine() ? `<p class="muted score">🌿 ${esc(this._scoreLine())}</p>` : ""}${this._avgLine() ? `<p class="muted" id="avg">${esc(this._avgLine())}</p>` : ""}${todo.length ? `<ul class="todo">${todo.map((r) => `<li><button class="link" data-room="${esc(r.key)}"><span>${ICON[r.action] && r.action !== "keep_closed" ? ICON[r.action] : LVLICON[["good", "fair", "poor"].indexOf(r.level)] || "❔"}</span> <b>${esc(r.name)}</b>: ${esc(r.headline)}</button></li>`).join("")}</ul><p class="muted">${esc(t.rooms_n.replace("{a}", attn).replace("{n}", rooms.length))}</p>` : `<p class="muted">✅ ${esc(t.nothing)}</p>`}</div>`;
+      const sum = todo.length || this._scoreLine() || rooms.length > 1 ? `<div class="card sum"><div class="sumhead"><h3>${esc(t.attention)}</h3></div>${todo.length ? `<ul class="todo">${todo.map((r) => `<li><button class="link" data-room="${esc(r.key)}"><span>${ICON[r.action] && r.action !== "keep_closed" ? ICON[r.action] : LVLICON[["good", "fair", "poor"].indexOf(r.level)] || FAM.icon.unknown}</span><span><b>${esc(r.name)}</b>: ${esc(r.headline)}</span></button></li>`).join("")}</ul><p class="muted">${esc(t.rooms_n.replace("{a}", attn).replace("{n}", rooms.length))}</p>` : `<p class="muted">${esc(t.nothing)}</p>`}${rooms.length > 1 ? `<p class="muted goodof">${esc(t.goodOf.replace("{g}", goodN).replace("{n}", rooms.length))}</p>` : ""}${this._scoreLine() ? `<p class="muted score">${esc(this._scoreLine())}</p>` : ""}</div>` : "";
       const stats = this._stats(rooms, a.lang);
       const shown = this._only ? rooms.filter((r) => r.level !== "good") : rooms;
-      body = sum + `<div class="stats" aria-label="${esc(t.avgT)}">${stats.map(([k, v, u]) => `<span><em>${esc(t[k])} Ø</em>${esc(v)} ${esc(u)}</span>`).join("")}</div>${shown.length ? "" : `<p class="muted">✅ ${esc(t.nothing)}</p>`}${rooms.length >= 6 ? `<input class="search" id="q" type="search" value="${esc(this._q)}" placeholder="${esc(t.search)}" aria-label="${esc(t.search)}">` : ""}<p class="muted" id="nomatch" hidden>${esc(t.noMatch)}</p><div class="tiles${this._list ? " list" : ""}">${shown.map((r) => {
+      tally = `<dl class="tally" aria-label="${esc(t.avgT)}">${stats.map(([k, v, u]) => `<div><dt>${esc(t[k])} Ø</dt><dd>${esc(v)}<small>${esc(u)}</small></dd></div>`).join("")}</dl>`;
+      body = sum + `${shown.length ? "" : `<p class="muted">${esc(t.nothing)}</p>`}${rooms.length >= 6 ? `<input class="search" id="q" type="search" value="${esc(this._q)}" placeholder="${esc(t.search)}" aria-label="${esc(t.search)}">` : ""}<p class="muted" id="nomatch" hidden>${esc(t.noMatch)}</p><div class="tiles${this._list ? " list" : ""}">${shown.map((r) => {
         const bad = r.values.filter((v) => v.level >= 1 && v.raw != null).sort((x, y) => y.level - x.level)[0];
         const co2 = r.values.find((v) => v.key === "co2");
-        return `<button class="tile" data-name="${esc(r.name.toLowerCase())}" data-room="${esc(r.key)}" style="border-color:${this._col(r.level)}" aria-label="${esc(r.name)}: ${esc(t[r.level] || t.unknown)}" title="${esc(r.headline)} · ${esc(r.detail)}">
-          <b>${this._pins.includes(r.key) ? "★ " : ""}${esc(r.name)}</b><span class="pill" title="${r.since >= 2 ? esc(t.sinceFor.replace("{l}", t[r.level] || t.unknown).replace("{t}", this._dur(r.since))) : ""}" style="background:${this._col(r.level)}">${esc(t[r.level] || t.unknown)}</span><small>${LVLICON[["good", "fair", "poor"].indexOf(r.level)] || "❔"} ${esc(r.headline)}</small>
-          ${bad ? `<small style="color:${COL[bad.level]}">${esc(t[bad.key])}: ${esc(bad.value)} ${esc(bad.unit)}</small>` : ""}<small class="mini">${r.values.filter((v) => v.raw != null).map((v) => esc(v.value) + "\u00a0" + esc(v.unit)).join(" · ")}</small>${r.trend === "up" || r.trend === "down" ? `<small>${r.trend === "up" ? "↗" : "↘"} ${esc(t[r.trend === "up" ? "trendUp" : "trendDown"])}</small>` : ""}${r.mold ? `<small class="mold">💧 ${esc(t.mold)}</small>` : ""}${this._spark(r)}<div class="dots${this._cb ? " cbd" : ""}" aria-hidden="true">${r.values.map((v) => `<i title="${esc(t[v.key])}: ${esc(v.value)} ${esc(v.unit)}" style="background:${this._lcol(v.level)}">${this._cb ? this._sym(v.level) : ""}</i>`).join("")}</div></button>`;
+        return `<button class="tile ${badge(r.level)}" data-name="${esc(r.name.toLowerCase())}" data-room="${esc(r.key)}" aria-label="${esc(r.name)}: ${esc(FL[badge(r.level)])}" title="${esc(r.headline)} · ${esc(r.detail)}">
+          <span class="th"><b>${this._pins.includes(r.key) ? "★ " : ""}${esc(r.name)}</b><span class="pill fbad b-${badge(r.level)}" title="${r.since >= 2 ? esc(t.sinceFor.replace("{l}", t[r.level] || t.unknown).replace("{t}", this._dur(r.since))) : ""}" >${esc(FL[badge(r.level)])}</span></span><small>${esc(r.headline)}</small>
+          ${bad ? `<small style="color:${TCOL[bad.level]};font-weight:600">${esc(t[bad.key])}: ${esc(bad.value)} ${esc(bad.unit)}</small>` : ""}<small class="mini">${r.values.filter((v) => v.raw != null).map((v) => esc(v.value) + "\u00a0" + esc(v.unit)).join(" · ")}</small>${r.trend === "up" || r.trend === "down" ? `<small>${r.trend === "up" ? "↗" : "↘"} ${esc(t[r.trend === "up" ? "trendUp" : "trendDown"])}</small>` : ""}${r.mold ? `<small class="mold">${FAM.icon.drop} ${esc(t.mold)}</small>` : ""}${this._spark(r)}<div class="dots${this._cb ? " cbd" : ""}" aria-hidden="true">${r.values.map((v) => `<i title="${esc(t[v.key])}: ${esc(v.value)} ${esc(v.unit)}" style="background:${this._lcol(v.level)}">${this._cb ? this._sym(v.level) : ""}</i>`).join("")}</div></button>`;
       }).join("")}</div><p class="muted legend">${esc(t.legend)}</p>${this._rank(rooms, t)}`;
     } else {
       const li = rooms.findIndex((r) => r.key === sel.key);
-      body = `<div class="nav"><button class="back" id="back">← ${esc(t.back)}</button><span class="sp"></span><button class="tool" id="pin" aria-pressed="${this._pins.includes(sel.key)}" title="${esc(this._pins.includes(sel.key) ? t.unpin : t.pin)}">${this._pins.includes(sel.key) ? "★ " + esc(t.pinned) : "☆ " + esc(t.pin)}</button><button class="tool" id="link">${esc(t.copyLink)}</button><button class="tool" id="copy">${esc(t.copy)}</button><button class="tool" id="prev" aria-label="${esc(t.prev)}">‹</button><button class="tool" id="next" aria-label="${esc(t.next)}">›</button></div>
-      <div class="card"><div class="head"><span class="big">${["keep_closed", "unknown"].includes(sel.action) && LVLICON[["good", "fair", "poor"].indexOf(sel.level)] ? LVLICON[["good", "fair", "poor"].indexOf(sel.level)] : ICON[sel.action] || ""}</span><div><h2>${esc(sel.name)} · ${esc(sel.headline)}<span class="badge" style="background:${this._col(sel.level)}">${esc(t[sel.level] || t.unknown)}</span></h2><p>${esc(sel.detail)}</p>${sel.trend === "up" || sel.trend === "down" ? `<p class="muted">${sel.trend === "up" ? "↗" : "↘"} ${esc(t[sel.trend === "up" ? "trendUp" : "trendDown"])}</p>` : ""}${this._scoreText(sel.score, t) ? `<p class="muted score">🌿 ${esc(this._scoreText(sel.score, t))}</p>` : ""}${sel.since >= 2 ? `<p class="muted">⏳ ${esc(t.sinceFor.replace("{l}", t[sel.level] || t.unknown).replace("{t}", this._dur(sel.since)))}</p>` : ""}</div></div>${sel.warn ? `<div class="warn">${esc(sel.warn)}</div>` : ""}</div>${this._ventCard(sel, t)}${this._aiCard(sel, t)}
+      const ar = sel.trend === "up" || sel.trend === "down" ? `<p class="muted">${sel.trend === "up" ? "↗" : "↘"} ${esc(t[sel.trend === "up" ? "trendUp" : "trendDown"])}</p>` : "", lines = `${sel.warn ? `<p class="warn">${esc(sel.warn)}</p>` : ""}${ar}${this._scoreText(sel.score, t) ? `<p class="muted score">${esc(this._scoreText(sel.score, t))}</p>` : ""}${sel.since >= 2 ? `<p class="muted">${esc(t.sinceFor.replace("{l}", t[sel.level] || t.unknown).replace("{t}", this._dur(sel.since)))}</p>` : ""}`;
+      body = `${this._ventCard(sel, t)}${this._aiCard(sel, t)}${lines ? `<div class="card">${lines}</div>` : ""}
       <div class="cols"><div><div class="card"><h3>${esc(t.problems)}</h3>${this._problems(sel, t)}</div>
-        <div class="card"><h3>${esc(t.values)}</h3><div class="vals">${sel.values.map((v) => { const src = this._srcOf(sel, v.key), tag = src ? "button" : "div"; return `<${tag} class="val" ${src ? `type="button" data-more="${esc(src)}"` : ""} style="border-color:${this._lcol(v.level)}" title="${esc(t.limits)}: ${esc(this._lim(v.key))}${src ? " · " + esc(t.tapVal) : ""}"><small>${this._cb ? `<span class="sym">${this._sym(v.level)}</span>` : ""}${esc(t[v.key])}</small><b>${esc(v.value)}</b> <i>${esc(v.unit)}</i>${this._gauge(v)}</${tag}>`; }).join("")}</div>${sel.dew ? `<p class="muted" style="margin-top:8px">${esc(t.dew)}: ${esc(sel.dew)} °C${sel.mold ? ` · <span class="mold">💧 ${esc(t.mold)}</span>` : ""}</p>` : ""}</div></div>
+        <div class="card"><h3>${esc(t.values)}</h3><div class="vals">${sel.values.map((v) => { const src = this._srcOf(sel, v.key), tag = src ? "button" : "div"; return `<${tag} class="val" ${src ? `type="button" data-more="${esc(src)}"` : ""} title="${esc(t.limits)}: ${esc(this._lim(v.key))}${src ? " · " + esc(t.tapVal) : ""}"><small>${this._cb ? `<span class="sym">${this._sym(v.level)}</span>` : ""}${esc(t[v.key])}</small><b>${esc(v.value)}</b> <i>${esc(v.unit)}</i>${this._gauge(v)}</${tag}>`; }).join("")}</div>${sel.dew ? `<p class="muted" style="margin-top:10px">${esc(t.dew)}: ${esc(sel.dew)} °C${sel.mold ? ` · <span class="mold">${FAM.icon.drop} ${esc(t.mold)}</span>` : ""}</p>` : ""}</div></div>
         <div>${this._chart(sel, t)}${this._devices(sel, t)}</div></div>`;
       this._pendingHist = sel;
     }
     const o = a.outside;
-    const out = o ? `<div class="card out"><span class="big">${esc(o.icon)}</span><div><b>${esc(t.outside)}: ${esc(o.temp)} °C, ${esc(o.cond)}</b><br><small>${esc(t.wind)} ${esc(o.wind)} km/h ${esc(o.windDir)}${o.hum && o.hum !== "–" ? " · " + esc(o.hum) + " %" : ""}</small><br><small>${esc(o.tip)}</small></div></div>` : "";
-    root.innerHTML = `<style>${css}</style><div class="wrap" role="main"><header>${this._sideBtn(t)}<span class="dot" style="background:${this._col(e.state)}"></span><h1 aria-live="polite">${esc(t.title)} · ${esc(t[e.state] || t.unknown)}</h1><span class="upd">${esc(this._age(e, t))}</span>
-      ${this._vent && (!sel || sel.key !== this._vent.key) ? `<button class="tool" id="ventpill" data-room="${esc(this._vent.key)}">⏱ <span class="venttime">${esc(this._fmtT(this._ventLeft()))}</span></button>` : ""}<span class="menuwrap" id="menuwrap"><button class="tool" id="more" aria-haspopup="true" aria-expanded="${this._menu}">⋯ ${esc(t.more)}</button><div class="menu" id="menu" ${this._menu ? "" : "hidden"}>${this._menuItems(rooms, sel, t)}</div></span><button class="tool" id="help" aria-label="${esc(t.help)}">? ${esc(t.help)}</button></header>${this._updBar(t)}<div class="stale" id="stale" role="status" ${this._staleMin() < this._staleLimit() ? "hidden" : ""}>${esc(t.stale.replace("{n}", this._staleMin()))}</div><div class="stale" id="silent" role="status" ${this._silent().length ? "" : "hidden"}>⚠ ${esc(t.silent.replace("{r}", this._silent().join(", ")))}</div><div class="stale" id="mold" role="status" ${this._mold().length ? "" : "hidden"}>💧 ${esc(t.mold.replace("{r}", this._mold().join(", ")))}</div>${body}${out}${this._helpDlg(t)}</div>`;
+    const out = o ? `<div class="card out">${o.icon ? `<span class="big">${esc(o.icon)}</span>` : ""}<div><b>${esc(t.outside)}: ${esc(o.temp)} °C${o.cond ? ", " + esc(o.cond) : ""}</b>${(o.wind && o.wind !== "–") || (o.hum && o.hum !== "–") ? `<br><small>${o.wind && o.wind !== "–" ? `${esc(t.wind)} ${esc(o.wind)} km/h ${esc(o.windDir)}` : ""}${o.hum && o.hum !== "–" ? " · " + esc(o.hum) + " %" : ""}</small>` : ""}<br><small>${esc(o.tip)}</small></div></div>` : "";
+    const lvl = badge(sel ? sel.level : e.state), up = this._updBar(t);
+    this._bar.level(badge(e.state)); this.classList.toggle("kiosk", !!this._kiosk);
+    const pill = this._vent && (!sel || sel.key !== this._vent.key) ? `<button class="tool" id="ventpill" data-room="${esc(this._vent.key)}">${FAM.icon.clock} <span class="venttime">${esc(this._fmtT(this._ventLeft()))}</span></button>` : "";
+    const more = `<span class="menuwrap" id="menuwrap"><button class="tool" id="more" aria-haspopup="true" aria-expanded="${this._menu}">${esc(t.more)}</button><div class="menu" id="menu" ${this._menu ? "" : "hidden"}>${this._menuItems(rooms, sel, t)}</div></span>`;
+    const acts = sel ? `<button class="tool" id="back">← ${esc(t.back)}</button><button class="tool" id="prev" aria-label="${esc(t.prev)}">‹</button><button class="tool" id="next" aria-label="${esc(t.next)}">›</button>${pill}${this._ventBtn(sel, t)}${this._aiBtn(sel, t)}${more}` : `${pill}${this._hass.user && this._hass.user.is_admin ? `<button class="tool" data-go="/config/integrations/integration/luftwaechter">${esc(t.settings)}</button>` : ""}${more}`;
+    const head = `<div class="band ${sel ? "slim" : ""}"><div class="bin">${this._mascot(lvl, "face mascot")}<div class="ti"><h1 aria-live="polite">${esc(sel ? sel.name : t.title)}</h1><p class="tagl">${sel ? `<span class="fbad b-${lvl}">${esc(FL[lvl])}</span> ${esc(sel.headline)}` : esc(t.tagl)}</p><p class="sub">${esc(sel ? sel.detail : t["s_" + lvl])} <span class="upd">${esc(this._age(e, t))}</span></p></div>${tally}<div class="acts">${acts}</div></div></div>`;
+    this._box.innerHTML = `<style>${css}</style><div class="fupd">${up}</div>${head}<div class="wrap" role="main"><div class="stale" id="stale" role="status" ${this._staleMin() < this._staleLimit() ? "hidden" : ""}>${esc(t.stale.replace("{n}", this._staleMin()))}</div><div class="stale" id="silent" role="status" ${this._silent().length ? "" : "hidden"}>${esc(t.silent.replace("{r}", this._silent().join(", ")))}</div><div class="stale" id="mold" role="status" ${this._mold().length ? "" : "hidden"}>${FAM.icon.drop} ${esc(t.moldR.replace("{r}", this._mold().join(", ")))}</div>${body}${out}${FAM.foot("luftwaechter", this._lang(), this._version, this.classList.contains("own") || (this._narrow && !document.fullscreenEnabled) ? "" : `<button class="linkb" id="win">${esc(t.win)}</button>`)}${this._helpDlg(t)}</div>`;
     const q = (s) => root.querySelector(s), qa = (s) => root.querySelectorAll(s);
     if (this._refocus) { this._refocus = false; q("#help")?.focus(); }
     qa(".tile").forEach((b) => b.addEventListener("click", () => this._select(b.dataset.room)));
@@ -594,7 +698,6 @@ button.val{border-top:0;border-right:0;border-bottom:0;font:inherit;color:inheri
     qa(".how").forEach((d) => d.addEventListener("toggle", () => { this._how = this._how || new Set(); this._how[d.open ? "add" : "delete"](Number(d.dataset.how)); }));
     qa("[data-go]").forEach((b) => b.addEventListener("click", () => this._go(b.dataset.go)));
     const dl = q(".dlg"); if (dl) { dl.scrollTop = this._hTop || 0; dl.addEventListener("scroll", () => { this._hTop = dl.scrollTop; }); if (hf) { const l = [...dl.querySelectorAll("button, a, summary")]; if (l[hf - 1]) l[hf - 1].focus({ preventScroll: true }); } } else this._hTop = 0;
-    q("#help")?.addEventListener("click", () => { this._help = true; this._render(); q("#hclose")?.focus(); });
     q("#hclose")?.addEventListener("click", () => { this._closeHelp(); });
     q("#ovl")?.addEventListener("click", (ev) => { if (ev.target.id === "ovl") { this._closeHelp(); } });
     q("#askai")?.addEventListener("click", () => this._askAi(sel.key));

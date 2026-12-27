@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.30.0
+- **One family, one look.** Luftwächter, Blattwächter and Wasserwächter now look and work like one app: the same header, cards, buttons, windows, fonts and status words. Each keeps its own colour: green for plants, blue for water, violet for air.
+- **A bar at the top** takes you from one guardian to the next. It shows only the ones you have installed. The small faces tell you how things stand there, and a dot means: have a look.
+- **One language for all.** Choose EN or DE in the bar, and all guardians in this browser follow. Help is always at the right end of the bar.
+- The header shows the house averages. In a room, the ventilation timer and Ask the AI are in the header; pin, copy link, copy status and the sound are under More.
+- New faces, redrawn sharp in the style of the other two, and line icons instead of emoji. Administrators get a Settings button.
+- Fixed: the mold note at the top names the rooms again.
+- The page now has its own colours. It follows light and dark of Home Assistant, but no longer the colours of a theme. The dashboard card is unchanged.
+- DE: **Eine Familie, ein Aussehen.** Luftwächter, Blattwächter und Wasserwächter sehen jetzt aus wie eine App und bedienen sich auch so: gleicher Kopf, gleiche Karten, Knöpfe, Fenster, Schriften und Worte für den Zustand. Jeder behält seine Farbe: Grün für Pflanzen, Blau für Wasser, Violett für Luft.
+- DE: **Eine Leiste oben** bringt dich von einem Wächter zum nächsten. Sie zeigt nur die, die du installiert hast. Die kleinen Gesichter sagen, wie es dort steht, und ein Punkt heißt: Schau mal nach.
+- DE: **Eine Sprache für alle.** Wähle EN oder DE in der Leiste, und alle Wächter in diesem Browser folgen. Die Hilfe steht immer rechts in der Leiste.
+- DE: Der Kopf zeigt die Durchschnittswerte des Hauses. Im Raum stehen Lüftungs-Timer und KI fragen im Kopf; Anheften, Link kopieren, Status kopieren und der Ton sind unter Mehr.
+- DE: Neue Gesichter, scharf gezeichnet im Stil der beiden anderen, und Linien-Symbole statt Emoji. Administratoren bekommen einen Knopf Einstellungen.
+- DE: Behoben: Der Schimmel-Hinweis oben nennt wieder die Räume.
+- DE: Die Seite hat jetzt eigene Farben. Sie folgt Hell und Dunkel von Home Assistant, aber nicht mehr den Farben eines Themes. Die Dashboard-Karte ist unverändert.
+
 ## 0.29.0
 - New: **plant-friendly airing.** If a planting of Blattwächter 0.6 grows in the room and it is below 10 °C outside, the advice is 5 minutes and names the cold draught.
 - DE: Neu: **Lüften mit Rücksicht auf Pflanzen.** Wächst im Raum eine Pflanzung aus Blattwächter 0.6 und sind es draußen unter 10 °C, lautet der Rat 5 Minuten, mit Hinweis auf den kalten Luftzug.
