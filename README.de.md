@@ -12,6 +12,19 @@ Luftqualität pro Raum, Lüftungshinweise und Fensterempfehlungen für Home Assi
 
 <p align="center"><img src="https://raw.githubusercontent.com/DanStasiak/luftwaechter-ha/main/docs/overview_de.png" width="640" alt="Übersicht auf Deutsch"></p>
 
+## Auf deinen Dashboards
+Luftwächter hat seine eigene Seite und passt außerdem auf jede Seite deines Home Assistant. Bearbeite ein Dashboard, füge eine Karte hinzu, nimm **Luftwächter** und wähle einen Raum. Ohne Raum zeigt die Karte das ganze Haus.
+
+<p align="center"><img src="https://raw.githubusercontent.com/DanStasiak/luftwaechter-ha/main/docs/cards-de.webp" width="820" alt="Die Karten von Blattwächter, Wasserwächter und Luftwächter auf einem Dashboard"></p>
+
+```yaml
+type: custom:luftwaechter-card
+room: Büro          # weglassen für das ganze Haus
+chart: true         # die große Karte mit Grenzen und Verlauf (ein Raum)
+```
+
+**Drei Wächter, eine Karte.** Die Karte von [Blattwächter](https://github.com/DanStasiak/blattwaechter) kann Pflanze, Wasser und Luft als drei Reiter zeigen.
+
 ## Neu in 0.26.0
 - **KI fragen (freiwillig):** Mit einem [AI Task](https://www.home-assistant.io/integrations/ai_task/) erklärt deine KI in der Raumansicht, wie die Werte zusammenpassen, und nennt einen nächsten Schritt. Sie schaltet nichts und kann sich irren.
 - **Update-Leiste** für Administratoren, **eigenes Fenster** im Mehr-Menü und der Verlauf eines Werts per Tippen.

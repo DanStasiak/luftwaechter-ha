@@ -241,11 +241,16 @@ With a rain sensor (Configure → *Rain sensor*, or a binary sensor named "... r
 
 ## Lovelace card
 
-The integration adds a small card to your dashboards automatically (no resource to add). Add it from the card picker (*Luftwächter*); it has a visual editor, so no YAML is needed. In YAML:
+Luftwächter has its own page, and it also fits into any page of your Home Assistant.
+
+<p align="center"><img src="https://raw.githubusercontent.com/DanStasiak/luftwaechter-ha/main/docs/cards.webp" width="820" alt="The cards of Blattwächter, Wasserwächter and Luftwächter on a dashboard"></p>
+
+The integration adds a card to your dashboards automatically (no resource to add). Add it from the card picker (*Luftwächter*); it has a visual editor, so no YAML is needed. In YAML:
 
 ```yaml
 type: custom:luftwaechter-card
 room: Office        # room name or key; leave out for the whole-house summary
+chart: true         # the big card with limits and history (one room)
 ```
 
 It shows the face, the one-sentence advice and the readings, and follows your Home Assistant language (German or English).
@@ -256,6 +261,8 @@ It shows the face, the one-sentence advice and the readings, and follows your Ho
 | --- | --- | --- |
 | `room` | whole house | Room name or key. Leave out for the house summary. |
 | `rooms` | all | House summary only: a list of the rooms to show, for example `[Office, Bedroom]`. |
+| `chart` | `false` | One room only: the big card with the advice, the readings, your limits and the curve over 6 hours, 24 hours or 7 days. |
+| `language` | as in the app | `de` or `en`, for the big card. |
 | `title` | Luftwächter | Title of the house summary. |
 | `values` | `true` | `false` hides the readings of a room. |
 | `compact` | `false` | One slim line instead of the big card, handy for a row of rooms. |
@@ -263,6 +270,8 @@ It shows the face, the one-sentence advice and the readings, and follows your Ho
 | `accent` | `false` | A coloured edge on the left that follows the air level. |
 | `tap_action` | nothing | `panel`: a tap opens the Luftwächter panel at that room. |
 | `face_style` | `mascot` | `emoji`: use emoji faces instead of the Luftwächter mascot. |
+
+**Three guardians, one card.** The card of [Blattwächter](https://github.com/DanStasiak/blattwaechter) can show plant, water and air as three tabs.
 
 The card announces itself to screen readers ("Office: good air") and can be used with the keyboard when `tap_action` is on.
 
@@ -386,7 +395,7 @@ Luftwächter also exists as a small desktop widget for Windows, [airguard-widget
 | Needs | Home Assistant 2025.10+ | Windows 10 / 11, a long-lived access token |
 
 ## Roadmap
-Ideas, not promises: more languages (translations welcome), more sensor types, limits per room, a Lovelace card. Tell me what you need in an [issue](https://github.com/DanStasiak/luftwaechter-ha/issues).
+Ideas, not promises: more languages (translations welcome), more sensor types, limits per room. Tell me what you need in an [issue](https://github.com/DanStasiak/luftwaechter-ha/issues).
 
 ## Compatibility
 Needs Home Assistant 2025.10 or newer, any install type (OS, Container, Core, Supervised). The panel works in current Chrome, Edge, Firefox and Safari, on desktop and phone. Nothing outside Home Assistant is contacted.

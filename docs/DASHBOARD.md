@@ -2,6 +2,14 @@
 
 Entity IDs depend on your rooms; replace `office` with your room name.
 
+## The Luftwächter card
+Add a card and pick *Luftwächter*. `chart: true` gives the big card of one room with limits and history. All options: [README](../README.md#lovelace-card).
+```yaml
+type: custom:luftwaechter-card
+room: Office
+chart: true
+```
+
 ## Tile card for the house
 ```yaml
 type: tile

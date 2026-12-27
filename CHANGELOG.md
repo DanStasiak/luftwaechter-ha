@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.0
+- **New: a big card for one room.** Choose a room and switch on *Big card with history*. It shows the advice, the readings with your limits and the curve of CO₂, fine dust, temperature or humidity over 6 hours, 24 hours or 7 days. The small card stays as it is.
+- The new card of Blattwächter 0.11 can show this one as a tab.
+- The help explains how to put a card on a dashboard.
+- DE: **Neu: eine große Karte für einen Raum.** Wähle einen Raum und schalte *Große Karte mit Verlauf* ein. Sie zeigt den Rat, die Messwerte mit deinen Grenzen und die Kurve von CO₂, Feinstaub, Temperatur oder Luftfeuchte über 6 Stunden, 24 Stunden oder 7 Tage. Die kleine Karte bleibt, wie sie ist.
+- DE: Die neue Karte von Blattwächter 0.11 kann diese hier als Reiter zeigen.
+- DE: Die Hilfe erklärt, wie du eine Karte auf ein Dashboard legst.
+
 ## 0.31.1
 - Fixed: the Luftwächter card on a dashboard sometimes showed "Configuration error" when a page was loaded for the first time.
 - DE: Behoben: Die Luftwächter-Karte auf einem Dashboard zeigte beim ersten Laden einer Seite manchmal „Konfigurationsfehler“.
