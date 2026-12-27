@@ -280,7 +280,7 @@ Every blueprint with all its inputs is listed in [docs/BLUEPRINTS.md](docs/BLUEP
 - **Download diagnostics** (device page, three dots) gives a compact, anonymous report for bug reports: levels, readings, sources and device ids, no names of people or accounts.
 
 ## Wall tablet tips
-- **Kiosk mode** (key **K** or More → *Kiosk mode*): biggest text size, rooms rotate by themselves, the buttons fade out (still there when you touch them). Open `https://<your-ha>/luftwaechter#kiosk` to start in kiosk mode.
+- **Kiosk mode** (key **K** or More → *Kiosk mode*): biggest text size, rooms rotate by themselves, the buttons fade out (still there when you touch them). The button *Leave kiosk mode* ends it. Open `https://<your-ha>/luftwaechter#kiosk` to start in kiosk mode.
 - Keyboard: ← → switch room, **1–9** pick a room, **E** save CSV, **A** browser alerts, **B** colour-blind mode, **G** mascot or emoji faces, **+ / −** text size, **Home / End** first / last room, **T** chart range, **L** language, Esc back, **/** search, **S** sort (worst, name, highest CO₂), **P** pin a room, **O** only problems, **V** list view, **M** menu, **R** rotate rooms, **F** full screen, **H** help.
 - **Rotate** (⟳ button or **R**) steps through the rooms every 12 seconds; a tap stops it. In full screen the panel asks the tablet to keep the screen on.
 - The header stays visible while you scroll.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.1
+- Fixed: in kiosk mode the bar at the top was missing, and with it the way to the other guardians. The bar now stays, and a clear button **Leave kiosk mode** is on every page.
+- DE: Behoben: Im Kiosk-Modus fehlte die Leiste oben und damit der Weg zu den anderen Wächtern. Die Leiste bleibt jetzt, und auf jeder Seite steht ein deutlicher Knopf **Kiosk-Modus beenden**.
+- Fixed: a warm or dry room said "All good" although it needed an eye. Now it says what it is, for example "Temperature too high: 24.9 °C".
+- DE: Behoben: Ein zu warmer oder zu trockener Raum meldete "Alles in Ordnung", obwohl er im Auge zu behalten war. Jetzt steht dort, was los ist, zum Beispiel "Temperatur zu hoch: 24,9 °C".
+- Fixed: a room now opens at its top. On the iPhone the empty strip above the bar is gone.
+- DE: Behoben: Ein Raum öffnet sich jetzt am Seitenanfang. Auf dem iPhone ist der leere Streifen über der Leiste weg.
+
 ## 0.30.0
 - **One family, one look.** Luftwächter, Blattwächter and Wasserwächter now look and work like one app: the same header, cards, buttons, windows, fonts and status words. Each keeps its own colour: green for plants, blue for water, violet for air.
 - **A bar at the top** takes you from one guardian to the next. It shows only the ones you have installed. The small faces tell you how things stand there, and a dot means: have a look.

@@ -34,6 +34,8 @@ const FAM = (() => {
     return out;
   }
   function open(path) { history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); }
+  /* Home Assistant scrolls the window; in its own window the page scrolls itself. */
+  function top(host, smooth) { const o = { top: 0, behavior: smooth ? "smooth" : "auto" }; host.scrollTo(o); window.scrollTo(o); }
   function fonts(app) {
     if (typeof FontFace === "undefined" || !document.fonts || document.fonts.waechter) return; document.fonts.waechter = true;
     const L = "U+0000-00FF, U+2000-206F, U+20AC, U+2080-2089, U+2122", X = "U+0100-02BA, U+1E00-1EFF";
@@ -51,7 +53,7 @@ const FAM = (() => {
         if (f === "menu") host.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }));
         else if (f === "help") opt.help();
         else if (f === "lang") { set("waechter-lang", b.dataset.v); opt.lang(b.dataset.v); this.draw(true); }
-        else if (f === "go" && !(e.ctrlKey || e.metaKey || e.shiftKey || e.button)) { e.preventDefault(); if (b.dataset.v !== app) open(b.getAttribute("href")); else window.scrollTo({ top: 0, behavior: "smooth" }); }
+        else if (f === "go" && !(e.ctrlKey || e.metaKey || e.shiftKey || e.button)) { e.preventDefault(); if (b.dataset.v !== app) open(b.getAttribute("href")); else top(host, true); }
       });
     }
     set hass(h) { this._hass = h; this.host.dataset.app = this.app; this.host.classList.toggle("dark", Boolean(h.themes?.darkMode)); if (Date.now() - this.at > 2000) this.draw(); }
@@ -79,7 +81,8 @@ const FAM = (() => {
 :host(.dark[data-app=blattwaechter]){--band:#0F3423;--bg:#0A1810;--surface:#11251A;--ink:#EAF4E3;--muted:#A3B8A7;--line:#2A4733;--tint:#1A3525}
 :host(.dark[data-app=wasserwaechter]){--band:#0D3250;--bg:#081520;--surface:#0F2333;--ink:#E5F0F8;--muted:#9FB6C7;--line:#27455C;--tint:#183449;--main:#4BA9E6}
 :host(.dark[data-app=luftwaechter]){--band:#2C2958;--bg:#100F1F;--surface:#1A1931;--ink:#ECEAF8;--muted:#ABA7C9;--line:#3B3862;--tint:#29264C;--main:#9A8DF0}
-.fam{position:sticky;top:0;z-index:8;background:var(--band);color:#F6FAF2;font:500 16px/1.3 var(--body);padding:calc(env(safe-area-inset-top,0px) + 6px) max(20px,env(safe-area-inset-right,0px)) 6px max(20px,env(safe-area-inset-left,0px));margin:0;display:block}
+.fam{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--band);color:#F6FAF2;font:500 16px/1.3 var(--body);padding:6px max(20px,env(safe-area-inset-right,0px)) 6px max(20px,env(safe-area-inset-left,0px));margin:0;display:block}
+.fam,.fam *{box-sizing:border-box}.fam::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:env(safe-area-inset-top,0px);background:var(--band)}:host(.own) .fam{top:0;padding-top:calc(env(safe-area-inset-top,0px) + 6px)}:host(.own) .fam::before{display:none}
 .fam .fin{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:8px}.fam nav{display:flex;gap:4px;flex:1;min-width:0}
 .fam a{display:flex;align-items:center;gap:8px;min-height:46px;padding:3px 14px 3px 8px;border-radius:14px;color:inherit;text-decoration:none;font:700 16px var(--display)}.fam a:hover{background:rgba(255,255,255,.08)}.fam a[aria-current]{background:rgba(255,255,255,.17)}
 .fam .ff{position:relative;display:block;width:28px;height:38px;flex:none}.fam .ff img{width:28px;height:38px;object-fit:contain;display:block}.fam .lv-fair .ff::after,.fam .lv-poor .ff::after{content:"";position:absolute;right:-4px;top:0;width:10px;height:10px;border-radius:50%;border:2px solid var(--band);background:#F2B233}.fam .lv-poor .ff::after{background:#FF6B5E}
@@ -90,7 +93,7 @@ const FAM = (() => {
 @media(max-width:384px){.fam .fn{display:none}}
 @media print{.fam{display:none}}`;
   /* Header, cards, buttons, windows: the parts Wasserwächter and Luftwächter draw in the style of Blattwächter. */
-  const parts = `:host{display:block;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);--primary-background-color:var(--bg);--primary-text-color:var(--ink);--card-background-color:var(--surface);--secondary-background-color:var(--tint);--divider-color:var(--line);--primary-color:var(--main)}
+  const parts = `:host{display:block;min-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);--primary-background-color:var(--bg);--primary-text-color:var(--ink);--card-background-color:var(--surface);--secondary-background-color:var(--tint);--divider-color:var(--line);--primary-color:var(--main)}
 :host(.own){position:fixed;inset:0;z-index:9;overflow:auto}*{box-sizing:border-box}[hidden]{display:none!important}button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--main);outline-offset:3px}.band :focus-visible{outline-color:var(--hi)}
 .band{background:var(--band);color:#F6FAF2;padding:18px max(20px,env(safe-area-inset-right,0px)) 26px max(20px,env(safe-area-inset-left,0px))}.bin{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:16px 20px}.band .face{width:84px;height:110px;flex:none;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}.band .ti{flex:1 1 260px;min-width:0}
 .band h1{font:800 clamp(32px,5vw,49.6px)/1 var(--display);margin:0;overflow-wrap:anywhere}.band .tagl{font-size:17.6px;font-weight:500;color:var(--hi);margin:6px 0 0}.band .sub{font-size:14.7px;color:var(--soft);margin:5px 0 0}.band.slim .face{width:62px;height:82px}.band.slim h1{font-size:clamp(25.6px,4vw,36.8px)}
@@ -109,7 +112,7 @@ const FAM = (() => {
     good: I('<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.8"/>', "good"), fair: I('<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17.3v.1"/>', "fair"), poor: I('<path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z"/><path d="M12 7.5v5.2M12 16.3v.1"/>', "poor"), unknown: I('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.6c-.7.3-1 .8-1 1.6M12 16.6v.1"/>'),
     bell: I('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>'), window: I('<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M4 12h16"/>'), lock: I('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), clock: I('<circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/>'), drop: I('<path d="M12 3c4 5 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2-6 6-11z"/>'), leaf: I('<path d="M5 19C4 10 10 5 20 4c0 10-5 16-13 14M5 21c1-5 4-8 8-10"/>'),
   };
-  return { Bar, lang, levels, open, own, face, foot, tokens, parts, icon, tx, esc, set, TX, rank: RANK };
+  return { Bar, lang, levels, open, top, own, face, foot, tokens, parts, icon, tx, esc, set, TX, rank: RANK };
 })();
 /* family:end */
 
@@ -174,7 +177,7 @@ const LVLICON = [FAM.icon.good, FAM.icon.fair, FAM.icon.poor];
 const LIM = { co2: "< 1000 / < 1500 ppm", pm25: "< 20 / < 50 µg/m³", temperature: "17–23 / 13–25 °C", humidity: "30–60 / 25–70 %" };
 const COL = ["var(--good)", "var(--fair)", "var(--poor)"], TCOL = ["var(--goodt)", "var(--fairt)", "var(--poort)"], GREY = "var(--unk)";
 const badge = (l) => (["good", "fair", "poor"].includes(l) ? l : "unknown");
-const EXTRA = { en: { settings: "Settings", tagl: "Good air in every room", s_good: "All rooms have good air.", s_fair: "One look is worth it.", s_poor: "Something needs you now.", s_unknown: "Nothing to judge yet." }, de: { settings: "Einstellungen", tagl: "Gute Luft in jedem Raum", s_good: "In allen Räumen ist die Luft gut.", s_fair: "Ein Blick lohnt sich.", s_poor: "Hier wirst du jetzt gebraucht.", s_unknown: "Noch nichts zu beurteilen." } };
+const EXTRA = { en: { airok: "The air itself is fine, no window needs to be opened.", settings: "Settings", tagl: "Good air in every room", s_good: "All rooms have good air.", s_fair: "One look is worth it.", s_poor: "Something needs you now.", s_unknown: "Nothing to judge yet." }, de: { airok: "Die Luft selbst ist in Ordnung, ein Fenster muss nicht auf.", settings: "Einstellungen", tagl: "Gute Luft in jedem Raum", s_good: "In allen Räumen ist die Luft gut.", s_fair: "Ein Blick lohnt sich.", s_poor: "Hier wirst du jetzt gebraucht.", s_unknown: "Noch nichts zu beurteilen." } };
 const KEYS = ["co2", "pm25", "temperature", "humidity"];
 const HELPKEY = { co2: ["hCo2", "cCo2", "dCo2"], pm25: ["hPm", "cPm", "dPm"], temperature: ["hT", "cT", "dT"], humidity: ["hH", "cH", "dH"] };
 /* gauge scales: [min, max, [[from, to, level]...]] */
@@ -367,9 +370,15 @@ class LuftwaechterPanel extends HTMLElement {
   }
   _col(level) { const i = ["good", "fair", "poor"].indexOf(level); return i < 0 ? GREY : COL[i]; }
   _lcol(i) { return i == null ? GREY : COL[i] || GREY; }
+  /* A room can be fair or poor although no window helps, for example when it is warm. Then say what it is, not "All good". */
+  _plain(r) {
+    const v = r.level !== "good" && /^(All good|Alles in Ordnung)$/.test(r.headline) && r.values.filter((x) => x.level >= 1 && x.raw != null).sort((a, b) => b.level - a.level)[0]; if (!v) return r;
+    const t = this._t(), low = v.key === "temperature" ? v.raw < 17 : v.key === "humidity" && v.raw < 30;
+    return { ...r, headline: `${t[v.key]} ${low ? t.tooLow : t.tooHigh}: ${v.value} ${v.unit}`, detail: EXTRA[this._lang()].airok };
+  }
   _rooms() {
     const e = this._house(); if (!e) return [];
-    const rooms = this._attrs().rooms.slice();
+    const rooms = this._attrs().rooms.map((r) => this._plain(r));
     if (this._sort === "worst") {
       const rank = (r) => ({ poor: 0, fair: 1, good: 2 }[r.level] ?? 3);
       rooms.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
@@ -381,7 +390,7 @@ class LuftwaechterPanel extends HTMLElement {
     rooms.sort((a, b) => pin(a) - pin(b));
     return rooms;
   }
-  _select(key) { this._sel = key; store.set("lw_room", key || ""); try { history.replaceState(null, "", key ? "#room=" + encodeURIComponent(key) : location.pathname + location.search); } catch (e) { /* ignore */ } this._render(); }
+  _select(key) { const moved = this._sel !== key; this._sel = key; store.set("lw_room", key || ""); try { history.replaceState(null, "", key ? "#room=" + encodeURIComponent(key) : location.pathname + location.search); } catch (e) { /* ignore */ } this._render(); if (moved) FAM.top(this); }
   _key(ev) {
     if (this.offsetParent === null && !this.isConnected) return;
     if (ev.key === "Escape" && this._menu) { this._toggleMenu(false); this.shadowRoot.querySelector("#more")?.focus(); return; }
@@ -598,7 +607,7 @@ class LuftwaechterPanel extends HTMLElement {
 .dh{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-20px;margin:-20px -20px 0;padding:16px 20px 8px;background:var(--surface);z-index:1}.dh h2{margin:0;font-size:20.8px}.x{border:0;width:40px;height:40px;border-radius:12px;background:var(--tint);color:var(--ink);font-size:16.8px}
 .hfaces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:13.1px;margin:4px 0 12px}.hfaces .mascot{height:64px;width:auto;display:block;margin:0 auto 4px}.hfaces .emo{font-size:40px;line-height:64px}.hfaces small{display:block;font-size:13.1px}.dlg .ht{font-size:19.2px;margin:20px 0 8px}.how{border-top:1px solid var(--line)}.how summary{padding:12px 0;font-weight:700;cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline}.how summary::-webkit-details-marker{display:none}.how summary::before{content:"›";font:700 19.2px var(--display)}.how[open]>summary::before{transform:rotate(90deg)}.how[open]{padding-bottom:12px}.how ol{margin:0 0 10px;padding-left:22px;display:grid;gap:5px}.dlg section{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.dlg section h3{margin:0 0 4px;font-size:16px}.dlg p{margin:4px 0}.hlinks{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px!important}.hlinks a{color:var(--act)}
 .keys table{border-collapse:collapse;width:100%}.keys th{text-align:left;white-space:nowrap;padding:3px 10px 3px 0;font-weight:400}.keys td{padding:3px 0}kbd{font:inherit;font-size:.85em;border:1px solid var(--line);border-radius:6px;padding:1px 7px;background:var(--tint)}
-.kiosk .band .tool{opacity:.35}.kiosk .band .tool:hover,.kiosk .band .tool:focus-visible{opacity:1}.kiosk #ventpill,.kiosk #q,.kiosk .ffoot{display:none}:host(.kiosk) .fam{display:none}
+:host(.kiosk) .band .tool:not(#kioskoff){opacity:.45}:host(.kiosk) .band .tool:hover,:host(.kiosk) .band .tool:focus-visible{opacity:1}.kiosk #ventpill,.kiosk #q,.kiosk .ffoot{display:none}
 @media (forced-colors:active){.tile{border:2px solid CanvasText!important}}@media print{.menuwrap,.tool,#ovl,.chips,.ffoot{display:none!important}.wrap{max-width:none}}`;
     if (!e) { const has = this._hass && this._hass.states && Object.keys(this._hass.states).length > 5; this._box.innerHTML = `<style>${css}</style><div class="wrap" role="main">${has ? `<div class="card">${esc(t.noHouse)}</div>` : "<p>…</p>"}</div>`; return; }
     const a = this._attrs(), rooms = this._rooms();
@@ -637,7 +646,7 @@ class LuftwaechterPanel extends HTMLElement {
     const pill = this._vent && (!sel || sel.key !== this._vent.key) ? `<button class="tool" id="ventpill" data-room="${esc(this._vent.key)}">${FAM.icon.clock} <span class="venttime">${esc(this._fmtT(this._ventLeft()))}</span></button>` : "";
     const more = `<span class="menuwrap" id="menuwrap"><button class="tool" id="more" aria-haspopup="true" aria-expanded="${this._menu}">${esc(t.more)}</button><div class="menu" id="menu" ${this._menu ? "" : "hidden"}>${this._menuItems(rooms, sel, t)}</div></span>`;
     const acts = sel ? `<button class="tool" id="back">← ${esc(t.back)}</button><button class="tool" id="prev" aria-label="${esc(t.prev)}">‹</button><button class="tool" id="next" aria-label="${esc(t.next)}">›</button>${pill}${this._ventBtn(sel, t)}${this._aiBtn(sel, t)}${more}` : `${pill}${this._hass.user && this._hass.user.is_admin ? `<button class="tool" data-go="/config/integrations/integration/luftwaechter">${esc(t.settings)}</button>` : ""}${more}`;
-    const head = `<div class="band ${sel ? "slim" : ""}"><div class="bin">${this._mascot(lvl, "face mascot")}<div class="ti"><h1 aria-live="polite">${esc(sel ? sel.name : t.title)}</h1><p class="tagl">${sel ? `<span class="fbad b-${lvl}">${esc(FL[lvl])}</span> ${esc(sel.headline)}` : esc(t.tagl)}</p><p class="sub">${esc(sel ? sel.detail : t["s_" + lvl])} <span class="upd">${esc(this._age(e, t))}</span></p></div>${tally}<div class="acts">${acts}</div></div></div>`;
+    const head = `<div class="band ${sel ? "slim" : ""}"><div class="bin">${this._mascot(lvl, "face mascot")}<div class="ti"><h1 aria-live="polite">${esc(sel ? sel.name : t.title)}</h1><p class="tagl">${sel ? `<span class="fbad b-${lvl}">${esc(FL[lvl])}</span> ${esc(sel.headline)}` : esc(t.tagl)}</p><p class="sub">${esc(sel ? sel.detail : t["s_" + lvl])} <span class="upd">${esc(this._age(e, t))}</span></p></div>${tally}<div class="acts">${this._kiosk ? `<button class="tool go" id="kioskoff">${esc(t.kioskOff)}</button>` : ""}${acts}</div></div></div>`;
     this._box.innerHTML = `<style>${css}</style><div class="fupd">${up}</div>${head}<div class="wrap" role="main"><div class="stale" id="stale" role="status" ${this._staleMin() < this._staleLimit() ? "hidden" : ""}>${esc(t.stale.replace("{n}", this._staleMin()))}</div><div class="stale" id="silent" role="status" ${this._silent().length ? "" : "hidden"}>${esc(t.silent.replace("{r}", this._silent().join(", ")))}</div><div class="stale" id="mold" role="status" ${this._mold().length ? "" : "hidden"}>${FAM.icon.drop} ${esc(t.moldR.replace("{r}", this._mold().join(", ")))}</div>${body}${out}${FAM.foot("luftwaechter", this._lang(), this._version, this.classList.contains("own") || (this._narrow && !document.fullscreenEnabled) ? "" : `<button class="linkb" id="win">${esc(t.win)}</button>`)}${this._helpDlg(t)}</div>`;
     const q = (s) => root.querySelector(s), qa = (s) => root.querySelectorAll(s);
     if (this._refocus) { this._refocus = false; q("#help")?.focus(); }
@@ -678,6 +687,7 @@ class LuftwaechterPanel extends HTMLElement {
     q("#face")?.addEventListener("click", () => { this._emoji = !this._emoji; store.set("lw_face", this._emoji ? "emoji" : "mascot"); this._render(); });
     qa("img.mascot").forEach((im) => im.addEventListener("error", () => { const s = document.createElement("span"); s.className = "mascot emo"; s.setAttribute("aria-hidden", "true"); s.textContent = im.dataset.em || "❔"; im.replaceWith(s); }, { once: true }));
     q("#alerts")?.addEventListener("click", () => this._toggleAlerts());
+    q("#kioskoff")?.addEventListener("click", () => this._setKiosk(false));
     q("#kiosk")?.addEventListener("click", () => { this._toggleMenu(false); this._setKiosk(!this._kiosk); });
     q("#lang")?.addEventListener("click", () => this._cycleLang());
     q("#reset")?.addEventListener("click", () => { this._resetView(); this._render(); });

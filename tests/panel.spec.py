@@ -197,7 +197,12 @@ with sync_playwright() as p:
     pg.evaluate("el._cycleLang()"); assert "Do now" in txt() or "Do it now" in txt() or "Jetzt tun" not in txt()
     pg.evaluate("el._cycleLang()"); assert "Jetzt tun" not in txt() and pg.evaluate("el._lang()") == "en"
     pg.keyboard.press("k"); assert pg.evaluate("el._kiosk") is True and pg.evaluate("el.shadowRoot.querySelector('.wrap').classList.contains('kiosk')") is True
+    # the bar stays in kiosk mode, and one visible button leaves it
+    assert pg.evaluate("getComputedStyle(el.shadowRoot.querySelector('.fam')).display") == "block" and "Leave kiosk mode" in pg.evaluate("el.shadowRoot.querySelector('#kioskoff').textContent")
+    clk("#kioskoff"); assert pg.evaluate("el._kiosk") is False and pg.evaluate("!el.shadowRoot.querySelector('#kioskoff')"); pg.keyboard.press("k")
     pg.keyboard.press("k"); assert pg.evaluate("el._kiosk") is False and pg.evaluate("el._rot") is False
+    # a warm room is not "All good"
+    assert pg.evaluate("el._plain({level: 'fair', headline: 'All good', detail: '', values: [{key: 'temperature', value: '24.9', raw: 24.9, unit: '°C', level: 1}]}).headline") == "Temperature too high: 24.9 °C"
     assert pg.evaluate("el.shadowRoot.querySelector('#alerts') !== null && el.shadowRoot.querySelector('#kiosk') !== null && el.shadowRoot.querySelector('#reset') !== null")
     pg.evaluate("() => { el._pins = ['x']; el._cycleLang(); el.shadowRoot.querySelector('#reset').click(); }")
     assert pg.evaluate("el._pins.length") == 0 and "Jetzt tun" not in txt() and pg.evaluate("el._lang()") == "en"
