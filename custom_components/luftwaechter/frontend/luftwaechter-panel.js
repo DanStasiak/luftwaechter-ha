@@ -117,7 +117,7 @@ const FAM = (() => {
 /* family:end */
 
 const UI = {
-  de: { title: "Luftwächter", outside: "Draußen", values: "Messwerte", devices: "Geräte", problems: "Was auffällt", history: "Verlauf (24 h)",
+  de: { noCount: "zählt hier nicht", title: "Luftwächter", outside: "Draußen", values: "Messwerte", devices: "Geräte", problems: "Was auffällt", history: "Verlauf (24 h)",
     co2: "CO₂", pm25: "Feinstaub", temperature: "Temperatur", humidity: "Luftfeuchte",
     good: "Gut", fair: "Mittel", poor: "Schlecht", unknown: "Unbekannt",
     none: "Noch keine Räume gefunden. Weise Sensoren (CO₂ oder Feinstaub) einem Bereich zu.",
@@ -143,7 +143,7 @@ const UI = {
     hH: "Die relative Luftfeuchte beeinflusst Komfort und Schimmelrisiko. 30–60 % ist gut.",
     cH: "Zu hoch: Duschen, Kochen, Wäsche trocknen, viele Pflanzen, zu wenig Lüften. Zu niedrig: trockene Heizungsluft im Winter.",
     dH: "Zu hoch: stoßlüften. Zu niedrig: Wäsche drinnen trocknen, Pflanzen, nicht zu stark heizen." },
-  en: { title: "Luftwächter", outside: "Outside", values: "Readings", devices: "Devices", problems: "What stands out", history: "History (24 h)",
+  en: { noCount: "does not count here", title: "Luftwächter", outside: "Outside", values: "Readings", devices: "Devices", problems: "What stands out", history: "History (24 h)",
     co2: "CO₂", pm25: "Fine dust", temperature: "Temperature", humidity: "Humidity",
     good: "Good", fair: "Fair", poor: "Poor", unknown: "Unknown",
     none: "No rooms found yet. Assign CO₂ or fine dust sensors to an area.",
@@ -635,7 +635,7 @@ class LuftwaechterPanel extends HTMLElement {
       const ar = sel.trend === "up" || sel.trend === "down" ? `<p class="muted">${sel.trend === "up" ? "↗" : "↘"} ${esc(t[sel.trend === "up" ? "trendUp" : "trendDown"])}</p>` : "", lines = `${sel.warn ? `<p class="warn">${esc(sel.warn)}</p>` : ""}${ar}${this._scoreText(sel.score, t) ? `<p class="muted score">${esc(this._scoreText(sel.score, t))}</p>` : ""}${sel.since >= 2 ? `<p class="muted">${esc(t.sinceFor.replace("{l}", t[sel.level] || t.unknown).replace("{t}", this._dur(sel.since)))}</p>` : ""}`;
       body = `${this._ventCard(sel, t)}${this._aiCard(sel, t)}${lines ? `<div class="card">${lines}</div>` : ""}
       <div class="cols"><div><div class="card"><h3>${esc(t.problems)}</h3>${this._problems(sel, t)}</div>
-        <div class="card"><h3>${esc(t.values)}</h3><div class="vals">${sel.values.map((v) => { const src = this._srcOf(sel, v.key), tag = src ? "button" : "div"; return `<${tag} class="val" ${src ? `type="button" data-more="${esc(src)}"` : ""} title="${esc(t.limits)}: ${esc(this._lim(v.key))}${src ? " · " + esc(t.tapVal) : ""}"><small>${this._cb ? `<span class="sym">${this._sym(v.level)}</span>` : ""}${esc(t[v.key])}</small><b>${esc(v.value)}</b> <i>${esc(v.unit)}</i>${this._gauge(v)}</${tag}>`; }).join("")}</div>${sel.dew ? `<p class="muted" style="margin-top:10px">${esc(t.dew)}: ${esc(sel.dew)} °C${sel.mold ? ` · <span class="mold">${FAM.icon.drop} ${esc(t.mold)}</span>` : ""}</p>` : ""}</div></div>
+        <div class="card"><h3>${esc(t.values)}</h3><div class="vals">${sel.values.map((v) => { const src = this._srcOf(sel, v.key), tag = src ? "button" : "div"; return `<${tag} class="val" ${src ? `type="button" data-more="${esc(src)}"` : ""} title="${esc(t.limits)}: ${esc(this._lim(v.key))}${src ? " · " + esc(t.tapVal) : ""}"><small>${this._cb ? `<span class="sym">${this._sym(v.level)}</span>` : ""}${esc(t[v.key])}</small><b>${esc(v.value)}</b> <i>${esc(v.unit)}</i>${v.counts === false && v.raw != null ? `<small class="nocount">${esc(t.noCount)}</small>` : this._gauge(v)}</${tag}>`; }).join("")}</div>${sel.dew ? `<p class="muted" style="margin-top:10px">${esc(t.dew)}: ${esc(sel.dew)} °C${sel.mold ? ` · <span class="mold">${FAM.icon.drop} ${esc(t.mold)}</span>` : ""}</p>` : ""}</div></div>
         <div>${this._chart(sel, t)}${this._devices(sel, t)}</div></div>`;
       this._pendingHist = sel;
     }

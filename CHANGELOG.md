@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.31.0
+- New under Configure: **Temperature does not count here.** Choose rooms that are warm or cold on purpose, such as a boiler, utility or server room. Their temperature is still shown, but it no longer changes the colour or the advice. CO₂, fine dust and humidity count as before.
+- From 40 °C on the temperature counts in every room, and the advice says "Very hot: please check the room" instead of "open the window". Luftwächter does not replace a smoke detector.
+- The Windows widget follows this setting by itself, you do not need a new version of it.
+- DE: Neu unter Konfigurieren: **Temperatur zählt hier nicht.** Wähle Räume, die mit Absicht warm oder kalt sind, zum Beispiel Heizungsraum, Hauswirtschaftsraum oder Serverraum. Ihre Temperatur wird weiter angezeigt, ändert aber weder Farbe noch Rat. CO₂, Feinstaub und Luftfeuchte zählen wie bisher.
+- DE: Ab 40 °C zählt die Temperatur in jedem Raum, und der Rat lautet „Sehr heiß: bitte nachsehen“ statt „Fenster öffnen“. Luftwächter ersetzt keinen Rauchmelder.
+- DE: Das Windows-Widget übernimmt die Einstellung von selbst, du brauchst dafür keine neue Version.
+
 ## 0.30.3
 - Fixed: the label `airguard` on a **sensor** now only chooses which sensors count for its room. Before, a single labelled sensor emptied the device lists of all rooms. A label on a light, plug, heater or blind still limits the device lists, as before.
 - DE: Behoben: Das Label `airguard` an einem **Sensor** wählt jetzt nur noch aus, welche Sensoren für seinen Raum zählen. Bisher leerte ein einziger Sensor mit Label die Gerätelisten aller Räume. Ein Label an Lampe, Steckdose, Heizung oder Rollo begrenzt die Gerätelisten weiterhin.

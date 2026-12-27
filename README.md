@@ -110,7 +110,7 @@ Requires Home Assistant 2025.10 or newer.
 3. Hard-refresh the browser (Ctrl+Shift+R) or reopen the app, so the panel loads the new JavaScript.
 
 ## Settings
-**Settings → Devices & services → Luftwächter → Configure**: choose the weather entity, the areas to hide, the CO₂ and fine dust limits (defaults 1000 / 1500 ppm and 20 / 50 µg/m³) and the humidity from which a room counts as mold risk (default 70 %) and after how many minutes without data the panel warns (default 10). Temperature and humidity use fixed comfort ranges. The panel, gauges and advice follow your limits.
+**Settings → Devices & services → Luftwächter → Configure**: choose the weather entity, the areas to hide, the CO₂ and fine dust limits (defaults 1000 / 1500 ppm and 20 / 50 µg/m³) and the humidity from which a room counts as mold risk (default 70 %) and after how many minutes without data the panel warns (default 10). Temperature and humidity use fixed comfort ranges. For rooms that are warm or cold on purpose, such as a boiler or server room, choose them under **Temperature does not count here**: the value stays visible, but no longer changes the colour or the advice. From 40 °C on it counts in every room, and the advice is to check the room. **Luftwächter does not replace a smoke detector.** The panel, gauges and advice follow your limits.
 
 ## How it works
 ```mermaid
@@ -318,7 +318,7 @@ Yes, import the *daily air summary* blueprint, or copy example 6 from [docs/AUTO
 
 <details><summary><b>Can I change the limits?</b></summary>
 
-Yes, CO₂ and fine dust, under Configure (see Settings). Temperature and humidity use fixed comfort ranges.
+Yes, CO₂ and fine dust, under Configure (see Settings). Temperature and humidity use fixed comfort ranges, but you can choose rooms in which the temperature does not count.
 
 </details>
 

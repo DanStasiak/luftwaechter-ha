@@ -34,6 +34,7 @@ from .const import (
     CONF_REM_REPEAT,
     CONF_REM_TO,
     CONF_STALE,
+    CONF_TEMP_IGNORE,
     CONF_WEATHER,
     DEFAULT_STALE,
     DOMAIN,
@@ -386,7 +387,8 @@ class LuftwaechterCoordinator(DataUpdateCoordinator[dict]):
         areas, labelled = self._collect_areas()
         excluded = set(self.entry.options.get(CONF_EXCLUDE) or [])
         plants = self._plants()
-        areas = [{**a, "plants": plants.get(a["id"], {})} for a in areas if a["id"] not in excluded]
+        no_temp = set(self.entry.options.get(CONF_TEMP_IGNORE) or [])
+        areas = [{**a, "plants": plants.get(a["id"], {}), "temp_ignored": a["id"] in no_temp} for a in areas if a["id"] not in excluded]
         weather, rain_at = await self._weather()
         outside_sensor = self._outside_temp()
         if outside_sensor is not None:

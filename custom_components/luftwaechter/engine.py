@@ -89,7 +89,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "keep_closed_w": "Fenster zu lassen",
         "no_cont": "Nicht dauerhaft lüften",
         "dust_d": "Viel Feinstaub im Raum. Nicht dauerhaft lüften.",
-        "all_good": "Alles in Ordnung",
+        "very_hot": "Sehr heiß: bitte nachsehen", "very_hot_d": "Im Raum sind {t} °C. Bitte prüfen, ob ein Gerät überhitzt. Luftwächter ersetzt keinen Rauchmelder.", "all_good": "Alles in Ordnung",
         "win_stay": "Das Fenster kann zu bleiben.",
         "air_fine": "Die Luft ist in Ordnung.",
         "how5": "Ganz öffnen, 5 Minuten lüften.",
@@ -139,7 +139,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "keep_closed_w": "Keep the window closed",
         "no_cont": "Do not ventilate continuously",
         "dust_d": "High fine dust in the room. Do not ventilate continuously.",
-        "all_good": "All good",
+        "very_hot": "Very hot: please check the room", "very_hot_d": "It is {t} °C in the room. Please check whether a device is overheating. Luftwächter does not replace a smoke detector.", "all_good": "All good",
         "win_stay": "The window can stay closed.",
         "air_fine": "The air is fine.",
         "how5": "Open fully, ventilate for 5 minutes.",
@@ -321,6 +321,7 @@ class RoomEval:
     sources: dict[str, list[str]]
     entities: list[dict]
     plants: dict[str, bool] = field(default_factory=dict)
+    temp_counts: bool = True
 
 
 def eval_room(area: dict, labelled: set[str], lang: str, now: float, limits: dict | None = None) -> RoomEval:
@@ -339,10 +340,13 @@ def eval_room(area: dict, labelled: set[str], lang: str, now: float, limits: dic
         elif pv.skipped:
             warn = tx(lang, "ignored", n=pv.skipped[0])
     has_air = any(e["domain"] == "sensor" and e.get("device_class") in ("carbon_dioxide", "pm25") for e in ents)
+    # A boiler or server room is warm on purpose: the owner can say that its temperature is only shown.
+    # From 40 °C on it counts anyway, so that such a room never looks fine while it is overheating.
+    temp_counts = not area.get("temp_ignored") or (tt is not None and tt >= VERY_HOT)
     levels = [
         level_above(co2, *lim_["co2"]),
         level_above(pm, *lim_["pm25"]),
-        level_range(tt, 17, 23, 13, 25),
+        level_range(tt, 17, 23, 13, 25) if temp_counts else None,
         level_range(hh, 30, 60, 25, 70),
     ]
     # Without CO2 and fine dust nobody can judge the air: temperature alone must not turn a room red.
@@ -352,7 +356,7 @@ def eval_room(area: dict, labelled: set[str], lang: str, now: float, limits: dic
         worst=max(known) if known else None, has_air=has_air, warn=warn,
         nsrc=sum(p.count for p in picks.values() if p),
         sources={dc: (picks[dc].entity_ids if picks[dc] else []) for dc in AIR_CLASSES},
-        entities=ents, plants=area.get("plants") or {},
+        entities=ents, plants=area.get("plants") or {}, temp_counts=temp_counts,
     )
 
 
@@ -447,6 +451,7 @@ def devices_view(room: RoomEval, labelled: set[str], lang: str) -> list[dict]:
     return out
 
 
+VERY_HOT = 40  # from this many °C on the temperature always counts, also in rooms where it is only shown
 PLANTS_COLD = 10  # below this many °C outside a draught can harm indoor plants
 MOLD_RH = 70  # sustained relative humidity above this invites mold on cold surfaces
 
@@ -547,6 +552,7 @@ def advice(room: RoomEval, weather: dict | None, rain_at: str, lang: str, limits
     co2_good, co2_fair = lim_["co2"]
     pm_dust = sum(lim_["pm25"]) / 2
     co2, pm, tt, hh = room.co2, room.pm, room.t, room.h
+    warm = room.temp_counts and tt is not None and tt >= 25
     wins = [e for e in room.entities if is_window(e)]
     has_window = bool(wins)
     wst = "unknown"
@@ -569,7 +575,7 @@ def advice(room: RoomEval, weather: dict | None, rain_at: str, lang: str, limits
     need_vent = (
         (co2 is not None and co2 >= co2_good)
         or (hh is not None and hh > 60)
-        or (tt is not None and tt >= 25 and ot is not None and ot < tt - 2)
+        or (warm and ot is not None and ot < tt - 2)
     )
     if ot is not None and ot < 5:
         how, how_m = tx(lang, "how5"), 5
@@ -582,14 +588,16 @@ def advice(room: RoomEval, weather: dict | None, rain_at: str, lang: str, limits
     if cold_plants:
         how, how_m = tx(lang, "how5"), 5
     vent_min = 0
-    if co2 is None and pm is None:
+    if tt is not None and tt >= VERY_HOT and not (co2 is None and pm is None):
+        action, head, detail = "keep_closed", tx(lang, "very_hot"), tx(lang, "very_hot_d", t=fmt(tt, 0, lang))
+    elif co2 is None and pm is None:
         action, head, detail = "unknown", tx(lang, "no_data"), tx(lang, "no_data_d")
     elif wst == "open":
-        if co2 is not None and co2 < 700 and not (tt is not None and tt >= 25) and not (hh is not None and hh > 60):
+        if co2 is not None and co2 < 700 and not warm and not (hh is not None and hh > 60):
             action, head, detail = "close", tx(lang, "close"), tx(lang, "fresh")
             if ot is not None and ot < 15:
                 detail += tx(lang, "cold_room")
-        elif co2 is not None and co2 < co2_good and not (tt is not None and tt >= 25) and not (hh is not None and hh > 60) and (
+        elif co2 is not None and co2 < co2_good and not warm and not (hh is not None and hh > 60) and (
             (ot is not None and ot < COLD_OUTSIDE and open_min >= CLOSE_AFTER_MIN) or raining
         ):
             action, head = "close", tx(lang, "close")
@@ -648,6 +656,7 @@ def room_view(room: RoomEval, weather: dict | None, rain_at: str, labelled: set[
         {"key": k, "value": fmt(v, d, lang), "raw": v, "unit": u, "level": lv}
         for k, v, d, u, lv in zip(keys, vals, digits, units, room.levels, strict=True)
     ]
+    values[2]["counts"] = room.temp_counts
     return {
         "key": room.key, "name": room.name,
         "level": LEVELS[worst] if worst is not None else "unknown",

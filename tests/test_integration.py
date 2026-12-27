@@ -108,6 +108,20 @@ async def test_excluded_areas_are_hidden(hass, enable_custom_integrations):
     assert hass.data[DOMAIN][entry.entry_id].data["rooms"] == []
 
 
+async def test_temperature_does_not_count_option(hass, enable_custom_integrations):
+    entry, _ = await _setup(hass, "700")
+    area_id = hass.data[DOMAIN][entry.entry_id].data["rooms"][0]["key"]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    res = await hass.config_entries.options.async_configure(
+        flow["flow_id"],
+        {"co2_good": 1000, "co2_fair": 1500, "pm_good": 20, "pm_fair": 50, "temperature_ignored_areas": [area_id]},
+    )
+    assert res["type"] == "create_entry"
+    await hass.async_block_till_done()
+    room = hass.data[DOMAIN][entry.entry_id].data["rooms"][0]
+    assert room["values"][2]["counts"] is False and room["level"] == "good"
+
+
 async def test_attention_binary_sensor(hass, enable_custom_integrations):
     entry, eid = await _setup(hass, co2="1600")
     b = hass.states.get("binary_sensor.luftwachter_attention")

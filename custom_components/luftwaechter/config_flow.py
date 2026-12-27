@@ -25,6 +25,7 @@ from .const import (
     CONF_REM_REPEAT,
     CONF_REM_TO,
     CONF_STALE,
+    CONF_TEMP_IGNORE,
     CONF_WEATHER,
     DEFAULT_STALE,
     DOMAIN,
@@ -98,6 +99,9 @@ class LuftwaechterOptionsFlow(OptionsFlow):
                     selector.EntitySelectorConfig(domain="binary_sensor", multiple=True)
                 ),
                 vol.Optional(CONF_EXCLUDE, description={"suggested_value": o.get(CONF_EXCLUDE, [])}): selector.AreaSelector(
+                    selector.AreaSelectorConfig(multiple=True)
+                ),
+                vol.Optional(CONF_TEMP_IGNORE, description={"suggested_value": o.get(CONF_TEMP_IGNORE, [])}): selector.AreaSelector(
                     selector.AreaSelectorConfig(multiple=True)
                 ),
                 vol.Required(CONF_CO2_GOOD, default=o.get(CONF_CO2_GOOD, 1000)): _num(400, 5000, "ppm"),

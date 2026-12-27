@@ -322,3 +322,26 @@ def test_air_score_prune_keeps_only_listed_days():
         engine.score_add(days, d, "good", 60)
     engine.score_prune(days, ["b", "c"])
     assert sorted(days) == ["b", "c"]
+
+
+def test_temperature_can_be_left_out_for_a_room():
+    warm = area(co2=790, pm=8, t=27, h=35, win="off")
+    cold = {"temperature": 1, "condition": "cloudy"}
+    before = engine.build_model([warm], set(), cold, "", "en", NOW)["rooms"][0]
+    assert before["level"] == "poor" and before["action"] == "open"
+    m = engine.build_model([{**warm, "temp_ignored": True}], set(), cold, "", "en", NOW)
+    r = m["rooms"][0]
+    assert r["level"] == "good" and r["action"] == "keep_closed" and r["headline"] == "All good"
+    assert r["values"][2]["raw"] == 27 and r["values"][2]["level"] is None and r["values"][2]["counts"] is False
+    assert m["alt"]["de"]["rooms"][0]["level"] == "good" and m["attention"] == 0 and m["temp_avg"] == 27
+    # An open window in the warm room can be closed once the air is fresh, and stale air still counts.
+    r = engine.build_model([{**area(co2=600, t=27, win="on"), "temp_ignored": True}], set(), cold, "", "en", NOW)["rooms"][0]
+    assert r["action"] == "close"
+    r = engine.build_model([{**area(co2=1600, t=27), "temp_ignored": True}], set(), cold, "", "en", NOW)["rooms"][0]
+    assert r["level"] == "poor" and r["action"] == "open"
+    # Very hot always counts, and the advice is to look, not to open a window.
+    for ignored in (True, False):
+        m = engine.build_model([{**area(co2=700, t=45, win="off"), "temp_ignored": ignored}], set(), cold, "", "en", NOW)
+        r = m["rooms"][0]
+        assert r["level"] == "poor" and r["action"] == "keep_closed" and r["headline"].startswith("Very hot") and "45 °C" in r["detail"]
+        assert m["attention"] == 1 and m["alt"]["de"]["rooms"][0]["headline"].startswith("Sehr heiß")
