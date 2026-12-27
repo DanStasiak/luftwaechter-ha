@@ -39,7 +39,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1100, "height": 900}, device_scale_factor=1)
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: print("CONSOLE", m.text) if m.type == "error" else None)
     pg.set_content("<body style='margin:0'><style>:root{--primary-background-color:#111;--card-background-color:#1c1c1e;--secondary-background-color:#2c2c2e;--primary-text-color:#e1e1e1;--primary-color:#03a9f4;--divider-color:#48484a}body{background:#111}</style></body>")
-    pg.add_script_tag(content=js)
+    pg.add_script_tag(content=js, type="module"); pg.wait_for_function("customElements.get('luftwaechter-panel')")
     pg.evaluate("""([h, hist]) => { window.calls=[]; h.callService=(d,s,x)=>window.calls.push([d,s,x.entity_id]);
       h.callWS=async (m)=>{ window.ws=m; const r={}; m.entity_ids.forEach(i=>r[i]=hist[i]||[]); return r; };
       const el=document.createElement('luftwaechter-panel'); document.body.appendChild(el); el.hass=h; window.el=el; }""", [hass, HIST])
