@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.1
+- The help explains how to replace old dashboard cards with ours, step by step: what to replace, what to keep and how to do it without losing anything.
+- DE: Die Hilfe erklärt Schritt für Schritt, wie du alte Dashboard-Karten durch unsere ersetzt: was du ersetzt, was du behältst und wie dabei nichts verloren geht.
+
 ## 0.32.0
 - **New: a big card for one room.** Choose a room and switch on *Big card with history*. It shows the advice, the readings with your limits and the curve of CO₂, fine dust, temperature or humidity over 6 hours, 24 hours or 7 days. The small card stays as it is.
 - The new card of Blattwächter 0.11 can show this one as a tab.

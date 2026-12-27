@@ -271,6 +271,8 @@ It shows the face, the one-sentence advice and the readings, and follows your Ho
 | `tap_action` | nothing | `panel`: a tap opens the Luftwächter panel at that room. |
 | `face_style` | `mascot` | `emoji`: use emoji faces instead of the Luftwächter mascot. |
 
+**Do you already have a page full of cards?** [How to replace old cards with ours](https://github.com/DanStasiak/wasserwaechter/blob/main/docs/PANELS.md) shows what to replace, what to keep and how nothing gets lost.
+
 **Three guardians, one card.** The card of [Blattwächter](https://github.com/DanStasiak/blattwaechter) can show plant, water and air as three tabs.
 
 The card announces itself to screen readers ("Office: good air") and can be used with the keyboard when `tap_action` is on.

@@ -23,6 +23,8 @@ room: Büro          # weglassen für das ganze Haus
 chart: true         # die große Karte mit Grenzen und Verlauf (ein Raum)
 ```
 
+**Hast du schon eine Seite voller Karten?** [So ersetzt du alte Karten durch unsere](https://github.com/DanStasiak/wasserwaechter/blob/main/docs/PANELS.de.md) zeigt, was du ersetzt, was du behältst und wie nichts verloren geht.
+
 **Drei Wächter, eine Karte.** Die Karte von [Blattwächter](https://github.com/DanStasiak/blattwaechter) kann Pflanze, Wasser und Luft als drei Reiter zeigen.
 
 ## Neu in 0.26.0
