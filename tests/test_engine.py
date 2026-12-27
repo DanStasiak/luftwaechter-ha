@@ -137,6 +137,11 @@ def test_switches_hidden_without_label():
     a["entities"] += [ent("switch.s", None, "on", dom="switch", name="Office Relay"), ent("light.l", None, "on", dom="light", name="Office Lamp")]
     m = engine.build_model([a], set(), None, "", "en", NOW)
     assert [d["entity"] for d in m["rooms"][0]["devices"]] == ["light.l"]
+    # A label on a sensor chooses sensors only, a label on a device limits the devices.
+    m = engine.build_model([a], {a["entities"][0]["entity_id"]}, None, "", "en", NOW)
+    assert [d["entity"] for d in m["rooms"][0]["devices"]] == ["light.l"]
+    m = engine.build_model([a], {"switch.s"}, None, "", "en", NOW)
+    assert [d["entity"] for d in m["rooms"][0]["devices"]] == ["switch.s"]
 
 
 def test_texts_in_every_language():

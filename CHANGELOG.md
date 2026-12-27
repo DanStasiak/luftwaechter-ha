@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.3
+- Fixed: the label `airguard` on a **sensor** now only chooses which sensors count for its room. Before, a single labelled sensor emptied the device lists of all rooms. A label on a light, plug, heater or blind still limits the device lists, as before.
+- DE: Behoben: Das Label `airguard` an einem **Sensor** wählt jetzt nur noch aus, welche Sensoren für seinen Raum zählen. Bisher leerte ein einziger Sensor mit Label die Gerätelisten aller Räume. Ein Label an Lampe, Steckdose, Heizung oder Rollo begrenzt die Gerätelisten weiterhin.
+
 ## 0.30.2
 - Fixed: **the inside of a device no longer counts as room temperature.** The case of an electricity meter or a plug, and the core of a humidifier, are now left out. Before, they could make a room look far too warm.
 - Fixed: Luftwächter could take its own average values for a room, if you had put its device into an area. That room is gone now, and the averages are right again.

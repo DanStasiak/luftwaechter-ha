@@ -128,7 +128,7 @@ The integration recalculates every minute (or on demand with the `luftwaechter.r
 Put your CO₂ and/or fine dust (PM2.5) sensors into an **area**. Temperature, humidity and window sensors in the same area are used too.
 Left out by themselves: the temperature inside a device (an electricity meter, a plug, the core of a humidifier), dew point, battery and chip temperatures.
 
-Optional: give entities the label `airguard` to choose exactly which sensors and devices are used. Without the label the panel shows lights, heating and blinds of the area.
+Optional: the label `airguard` lets you choose. On a **sensor** it means: only the labelled sensors of this kind count for the room. On a **light, plug, heater or blind** it means: the device lists show only labelled devices, in every room. Without the label the panel uses all sensors and shows lights, heating and blinds of the area.
 
 ## Limits
 | Reading | Good | Fair | Poor |

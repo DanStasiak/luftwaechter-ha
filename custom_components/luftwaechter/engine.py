@@ -424,7 +424,8 @@ def devices_view(room: RoomEval, labelled: set[str], lang: str) -> list[dict]:
         "climate": (tx(lang, "g_heat"), "climate"), "cover": (tx(lang, "g_cover"), "cover"),
         "button": (tx(lang, "g_power"), "button"),
     }
-    use_lab = len(labelled) > 0
+    # A label on a sensor chooses sensors only; the device lists change when a device carries it.
+    use_lab = any(i.split(".", 1)[0] in groups for i in labelled)
     out = []
     for e in room.entities:
         dom = e["domain"]
