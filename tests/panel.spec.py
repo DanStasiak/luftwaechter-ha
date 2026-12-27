@@ -268,7 +268,7 @@ with sync_playwright() as p:
       el.panel = {config: {version: "0.26.0"}}; window.info = []; el.addEventListener("hass-more-info", (e) => window.info.push(e.detail.entityId)); el._sel = null; el.hass = h; }""")
     assert "Luftwächter 9.0.0 is ready." in txt()
     clk("#upnow"); pg.wait_for_timeout(50); assert ["update", "install"] in pg.evaluate("window.calls")
-    pg.evaluate("el._help = true; el._render()"); assert pg.evaluate("el.shadowRoot.querySelectorAll('.how').length") == 10 and pg.evaluate("el.shadowRoot.querySelectorAll('.hfaces > span').length") == 4
+    pg.evaluate("el._help = true; el._render()"); assert pg.evaluate("el.shadowRoot.querySelectorAll('.how').length") == 11 and pg.evaluate("el.shadowRoot.querySelectorAll('.hfaces > span').length") == 4
     clk(".how summary"); pg.wait_for_timeout(60); pg.evaluate("el._render()"); assert pg.evaluate("el.shadowRoot.querySelectorAll('.how[open]').length") == 1
     pg.keyboard.press("Tab"); assert pg.evaluate("el.shadowRoot.activeElement !== null")
     pg.screenshot(path=str(out / "help_how.png"))
