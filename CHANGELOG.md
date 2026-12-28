@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.4
+- The small dashboard card speaks your language, or the one you set with `language`, even if Home Assistant itself runs in the other one.
+- The small card no longer says All good when a value is too high. It names the value, as the big card does.
+- DE: Die kleine Dashboard-Karte spricht deine Sprache oder die mit `language` eingestellte, auch wenn Home Assistant selbst in der anderen läuft.
+- DE: Die kleine Karte sagt nicht mehr Alles in Ordnung, wenn ein Wert zu hoch ist. Sie nennt den Wert, so wie die große Karte.
+
 ## 0.32.3
 - **A fifth guardian:** [Stromwächter](https://github.com/DanStasiak/stromwaechter) notices when electricity is lost without anybody seeing it: battery, solar system, freezers and the use at night. If it is installed, the bar at the top takes you there. The help knows it too.
 - DE: **Ein fünfter Wächter:** [Stromwächter](https://github.com/DanStasiak/stromwaechter) merkt, wenn unbemerkt Strom verloren geht: Batterie, Solaranlage, Gefrierschränke und der Verbrauch in der Nacht. Ist er installiert, bringt dich die Leiste oben zu ihm. Auch die Hilfe kennt ihn.

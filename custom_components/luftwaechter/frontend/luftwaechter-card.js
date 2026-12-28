@@ -4,7 +4,7 @@
            rooms: [Office, Bedroom]  # house summary: only these rooms
            title: My air           # house summary title
            chart: true             # one room: big card with readings, limits and the history
-           language: de            # with chart: de or en (default: as in the app)
+           language: de            # de or en (default: your language)
            values: false           # hide the readings of a room
            compact: true           # one slim line instead of the big card
            symbols: true           # shapes next to the colours (colour-blind friendly)
@@ -13,8 +13,10 @@
            face_style: emoji       # mascot (default) or emoji instead of the mascot faces  */
 const LW_TXT = {
   de: { none: "Luftwächter nicht gefunden", noRoom: "Raum nicht gefunden", house: "Luftwächter", good: "gut", fair: "mittel", poor: "schlecht", unknown: "unbekannt", all: "Alle Räume gut", air: "Luft", openPanel: "Luftwächter öffnen",
+    k_co2: "CO₂", k_pm25: "Feinstaub", k_temperature: "Temperatur", k_humidity: "Luftfeuchte", tooHigh: "zu hoch", tooLow: "zu niedrig", airok: "Die Luft selbst ist in Ordnung, kein Fenster muss auf.",
     ed_room: "Raum (leer = ganzes Haus)", ed_title: "Titel (Haus)", ed_values: "Messwerte zeigen", ed_compact: "Kompakte Darstellung", ed_symbols: "Symbole zusätzlich zu Farben", ed_accent: "Farbiger Rand", ed_tap: "Antippen", ed_none: "Nichts", ed_panel: "Panel öffnen", ed_house: "Ganzes Haus", ed_face: "Gesichter", ed_mascot: "Maskottchen", ed_emoji: "Emoji", ed_chart: "Große Karte mit Verlauf (ein Raum)" },
   en: { none: "Luftwächter not found", noRoom: "Room not found", house: "Luftwächter", good: "good", fair: "fair", poor: "poor", unknown: "unknown", all: "All rooms good", air: "air", openPanel: "Open Luftwächter",
+    k_co2: "CO₂", k_pm25: "Fine dust", k_temperature: "Temperature", k_humidity: "Humidity", tooHigh: "too high", tooLow: "too low", airok: "The air itself is fine, no window needs to be opened.",
     ed_room: "Room (empty = whole house)", ed_title: "Title (house)", ed_values: "Show readings", ed_compact: "Compact layout", ed_symbols: "Symbols in addition to colours", ed_accent: "Coloured edge", ed_tap: "Tap action", ed_none: "Nothing", ed_panel: "Open the panel", ed_house: "Whole house", ed_face: "Faces", ed_mascot: "Mascot", ed_emoji: "Emoji", ed_chart: "Big card with history (one room)" },
 };
 const LW_FACE = { good: "🙂", fair: "😐", poor: "😷", unknown: "❔" };
@@ -29,11 +31,20 @@ const lwFace = (level, cfg, hass) => {
 const LW_SYM = { good: "✓", fair: "!", poor: "✕", unknown: "?" };
 const LW_COL = { good: "#2e9e5b", fair: "#e8a317", poor: "#d9472b", unknown: "#7a8594" };
 const lwEsc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const lwTxt = (hass) => LW_TXT[((hass && hass.language) || "en").slice(0, 2)] || LW_TXT.en;
-const lwHouse = (hass) => {
+const lwTxt = (hass, lang) => LW_TXT[lang] || LW_TXT[((hass && hass.language) || "en").slice(0, 2)] || LW_TXT.en;
+/* The advice comes in the language of Home Assistant. The other one is in alt. */
+const lwHouse = (hass, lang) => {
   const st = hass && hass.states;
   if (!st) return null;
-  return Object.values(st).find((s) => s.entity_id.startsWith("sensor.") && s.attributes && Array.isArray(s.attributes.rooms) && s.attributes.summary) || null;
+  const e = Object.values(st).find((s) => s.entity_id.startsWith("sensor.") && s.attributes && Array.isArray(s.attributes.rooms) && s.attributes.summary) || null, a = e && e.attributes;
+  const l = LW_TXT[lang] ? lang : (hass.language || "en").slice(0, 2);
+  return a && l !== a.lang && a.alt && a.alt[l] ? { ...e, attributes: { ...a, ...a.alt[l], lang: l } } : e;
+};
+/* A room can be fair or poor although no window helps. Then say what it is, not "All good". */
+const lwPlain = (r, t) => {
+  const v = r.level !== "good" && /^(All good|Alles in Ordnung)$/.test(r.headline) && (r.values || []).filter((x) => x.level >= 1 && x.raw != null).sort((x, y) => y.level - x.level)[0]; if (!v) return r;
+  const low = v.key === "temperature" ? v.raw < 17 : v.key === "humidity" && v.raw < 30;
+  return { ...r, headline: `${t["k_" + v.key]} ${low ? t.tooLow : t.tooHigh}`, detail: t.airok };
 };
 
 /* The big card of one room. Texts, limits and the chart come from the panel, and only when a dashboard shows this card. */
@@ -84,7 +95,7 @@ class LuftwaechterCard extends HTMLElement {
   set hass(h) {
     this._hass = h;
     if (this._big()) { if (this._view) this._view.hass = h; else this._render(); return; }
-    const e = lwHouse(h);
+    const e = lwHouse(h, this._cfg.language);
     const sig = e ? h.language + "|" + ((h.themes && h.themes.darkMode) ? "d" : "l") + "|" + e.last_updated + "|" + JSON.stringify(this._cfg) : "none";
     if (sig !== this._sig) { this._sig = sig; this._render(); }
   }
@@ -119,13 +130,13 @@ class LuftwaechterCard extends HTMLElement {
   _render() {
     if (this._big()) { this._show(); return; }
     this._view = null;
-    const t = lwTxt(this._hass); const house = lwHouse(this._hass); const e = lwEsc;
+    const t = lwTxt(this._hass, this._cfg.language); const house = lwHouse(this._hass, this._cfg.language); const e = lwEsc;
     const tap = this._cfg.tap_action === "panel" || (this._cfg.tap_action && this._cfg.tap_action.action === "navigate");
     const css = `<style>ha-card{padding:14px 16px;border-left:4px solid var(--lw-accent,transparent)}ha-card.tap{cursor:pointer}ha-card.tap:hover{filter:brightness(1.06)}ha-card.tap:focus-visible{outline:3px solid var(--primary-color,#03a9f4);outline-offset:2px}.row{display:flex;align-items:center;gap:12px}.face{font-size:34px;line-height:1}img.face{width:40px;height:40px;object-fit:contain;flex:none;font-size:34px}h2{margin:0;font-size:16px;font-weight:600}p{margin:2px 0 0;color:var(--secondary-text-color);font-size:13px}.vals{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px}.v b{font-weight:600}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}.sym{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;margin-right:6px;color:#fff;font-size:11px;font-weight:700;line-height:1;vertical-align:middle}.list .item{display:flex;align-items:center;justify-content:space-between;padding:5px 0;font-size:14px;border-top:1px solid var(--divider-color,#8883)}.list .item:first-child{border-top:0}.muted{color:var(--secondary-text-color);font-size:13px}.slim{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}.slim .nm{font-weight:600}.slim .hd{color:var(--secondary-text-color);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}ha-card.slimcard{padding:8px 14px}</style>`;
     let body = ""; let accent = ""; let label = t.house; let cls = tap ? "tap" : "";
     if (!house) body = `<div class="muted">${e(t.none)}</div>`;
     else {
-      const rooms = house.attributes.rooms || [];
+      const rooms = (house.attributes.rooms || []).map((x) => lwPlain(x, t));
       const want = (this._cfg.room || "").toString().toLowerCase();
       if (want) {
         const r = rooms.find((x) => x.key.toLowerCase() === want || x.name.toLowerCase() === want);
