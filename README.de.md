@@ -179,4 +179,4 @@ Alles läuft in deinem Home Assistant. Keine Konten, keine Cloud-Dienste, keine 
 
 MIT © 2026 Dan Stasiak
 
-<p align="center"><a href="https://www.stasiak.net"><img src="https://www.stasiak.net/brand/banner-github.png" width="640" alt="Dan Stasiak: Home Assistant tools, 3D prints, smart caravan"></a></p>
+<p align="center"><a href="https://www.stasiak.net"><img src="https://www.stasiak.net/brand/banner-github.png?v=5" width="640" alt="Dan Stasiak: Home Assistant tools, 3D prints, smart caravan"></a></p>
