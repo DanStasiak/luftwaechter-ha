@@ -379,13 +379,13 @@ English and German, chosen per user from the profile language.
 - **History chart is empty**: the sensors need recorder history; recorder-excluded sensors have none.
 
 ## With the other guardians
-<p align="center"><img src="https://raw.githubusercontent.com/DanStasiak/luftwaechter-ha/main/docs/family.webp" width="720" alt="The three guardians side by side"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/DanStasiak/luftwaechter-ha/main/docs/family.webp" width="720" alt="The guardians side by side"></p>
 
 **One bar for all.** If more than one guardian is installed, the bar at the top takes you from one to the next. The small faces show how things stand there, and an orange or red dot means: have a look. The language you pick there counts for all of them in this browser.
 
-[Blattwächter](https://github.com/DanStasiak/blattwaechter) looks after plants, [Wasserwächter](https://github.com/DanStasiak/wasserwaechter) after watering. Each works alone. While a harvest dries, Blattwächter 0.5 reads the humidity and the advice of the room from here. In a room with plants the airing advice gets shorter below 10 °C outside, and humid air is explained if plants were just watered. How they talk to each other: [the common language](docs/FAMILY.md).
+[Blattwächter](https://github.com/DanStasiak/blattwaechter) looks after plants, [Wasserwächter](https://github.com/DanStasiak/wasserwaechter) after watering, [Spawächter](https://github.com/DanStasiak/spawaechter) after the hot tub. Each works alone. While a harvest dries, Blattwächter 0.5 reads the humidity and the advice of the room from here. In a room with plants the airing advice gets shorter below 10 °C outside, and humid air is explained if plants were just watered. How they talk to each other: [the common language](docs/FAMILY.md).
 
-> **What do you think?** One app above all three guardians, with one “Do now” list for the whole house: so far only an idea. Look at the preview and tell me with one click if you would use it: [stasiak.net](https://www.stasiak.net/#hauswaechter). It would cost a small amount; the three guardians stay free.
+> **What do you think?** One app above all guardians, with one “Do now” list for the whole house: so far only an idea. Look at the preview and tell me with one click if you would use it: [stasiak.net](https://www.stasiak.net/#hauswaechter). It would cost a small amount; the guardians stay free.
 
 ## Windows widget
 Luftwächter also exists as a small desktop widget for Windows, [airguard-widget](https://github.com/DanStasiak/airguard-widget). It connects straight to your Home Assistant, shows the same rooms and advice on the desktop and in the tray, and has a simple view for family members who do not use Home Assistant. You do not need this integration for the widget, and the widget is not needed for this integration. Use both and the widget's right-click menu opens this panel directly (**Open Luftwächter panel in Home Assistant**).
