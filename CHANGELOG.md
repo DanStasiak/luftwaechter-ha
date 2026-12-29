@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.5
+- Security: the airing time shown on the button is used only if it really is a number.
+- DE: Sicherheit: Die Lüftungszeit auf dem Knopf wird nur noch verwendet, wenn sie wirklich eine Zahl ist.
+
 ## 0.32.4
 - The small dashboard card speaks your language, or the one you set with `language`, even if Home Assistant itself runs in the other one.
 - The small card no longer says All good when a value is too high. It names the value, as the big card does.

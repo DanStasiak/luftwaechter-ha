@@ -18,7 +18,7 @@ from .coordinator import LuftwaechterCoordinator
 
 PLATFORMS = ["sensor", "binary_sensor"]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-_VERSION = "0.32.4"
+_VERSION = "0.32.5"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:

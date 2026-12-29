@@ -320,7 +320,7 @@ class LuftwaechterPanel extends HTMLElement {
   _ventStart(key, min) { this._vent = { key, end: Date.now() + min * 60000, min }; store.set("lw_vent", JSON.stringify(this._vent)); this._render(); }
   _ventStop() { this._vent = null; store.set("lw_vent", ""); this._render(); }
   _ventBtn(sel, t) {
-    const n = sel.ventMin || 5; if (!["open", "keep_open"].includes(sel.action) || (this._vent && this._vent.key === sel.key)) return "";
+    const n = Number(sel.ventMin) || 5; if (!["open", "keep_open"].includes(sel.action) || (this._vent && this._vent.key === sel.key)) return "";
     return `<button class="tool go" id="ventstart" data-min="${n}">${esc(t.ventStart.replace("{n}", n))}</button>`;
   }
   _ventCard(sel, t) {
